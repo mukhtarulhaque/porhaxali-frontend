@@ -1,8 +1,8 @@
 import React, {useEffect, useState} from "react";
 import Sidebar from "../student/Sidebar";
 import { facultyTabs } from "../commom/CommonArrays";
-// import Axios from '../../../api/Axios';
-// import { GET_LOGIN_INSTRUCTOR } from "../../../api/Urls";
+import Axios from '../../../api/Axios';
+import { GET_LOGIN_INSTRUCTOR } from "../../../api/Urls";
 import { 
     Menu, 
     X, 
@@ -23,6 +23,30 @@ import DynamicDate from "./facultyComponents/DynamicDate";
 const FacultyDashboard = () => {
 
     const {auth} = UseAuth(); 
+    const [instructorDetails, setInstructorDetails] = useState([]);
+
+    useEffect(()=>{
+        const getInstructorById = async() => {
+            try{
+                await Axios.get(GET_LOGIN_INSTRUCTOR,
+                {
+                    headers: {
+                        'Authorization': `Bearer ${auth.jwtToken}`, // Ensure space after Bearer
+                        'Accept': 'application/json'
+                    }
+                }
+                )
+                .then(function (response) {
+                   //console.log(response.data.data);
+                   setInstructorDetails(response.data.data);
+                })
+            } catch (error){
+                console.log(error);
+                
+            }
+        };
+        getInstructorById();
+    },[]);
 
    
 return(
@@ -54,7 +78,7 @@ return(
       <span><DynamicDate/></span>
     </div>
     <h2 className="text-2xl font-bold text-slate-900 tracking-tight">
-      Welcome back, Dr. Connor!
+    {instructorDetails.displayName}
     </h2>
     <p className="text-slate-500 text-sm max-w-xl">
       You have <span className="font-semibold text-slate-800">2 upcoming lectures</span> and <span className="font-semibold text-slate-800">14 assignments</span> awaiting review.
