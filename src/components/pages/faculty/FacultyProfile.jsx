@@ -13,8 +13,11 @@ import {
     Check,
     X,
     Plus,
+    Atom,
+    LoaderCircle,
+    CircleUser
   } from "lucide-react";
-import {GET_INSTRUCTOR_PROFILE_PHOTO_URL, GET_LOGIN_INSTRUCTOR} from '../../../api/Urls';
+import {GET_INSTRUCTOR_PROFILE_PHOTO_URL, GET_LOGIN_INSTRUCTOR, GET_LOGIN_INSTRUCTOR_SUBJECTS} from '../../../api/Urls';
 import UseAuth from "../../Hooks/UseAuth";
 import Axios from '../../../api/Axios';
 
@@ -22,6 +25,9 @@ const FacultyProfile = () => {
     const {auth} = UseAuth(); 
     const [instructorPhotoUrl, setInstructorPhotoUrl] = useState(null);
     const [instructorDetails, setInstructorDetails] = useState([]);
+    const [instructorSubjects, setInstructorSubjects] = useState([]);
+    const [isProfilePhotoPresent, setIsProfilePhotoPresent] = useState(false);
+    const [isPhotoLoading, setIsPhotoLoading] = useState(true);
     useEffect(()=>{
         const getInstructorPhotoUrl = async() => {
             try{
@@ -35,6 +41,8 @@ const FacultyProfile = () => {
                 )
                 .then(function (response) {
                     setInstructorPhotoUrl(response.data.data.url);
+                    setIsProfilePhotoPresent(true);
+                    setIsPhotoLoading(false);
                    //console.log(response.data.data);
                 })
             } catch (error){
@@ -65,6 +73,29 @@ const FacultyProfile = () => {
             }
         };
         getInstructorById();
+    },[]);
+    useEffect(()=>{
+        const getInstructorSubjects = async() => {
+            try{
+                await Axios.get(GET_LOGIN_INSTRUCTOR_SUBJECTS,
+                {
+                    headers: {
+                        'Authorization': `Bearer ${auth.jwtToken}`, // Ensure space after Bearer
+                        'Accept': 'application/json'
+                    }
+                }
+                )
+                .then(function (response) {
+                   console.log(response.data.data);
+                   setInstructorSubjects(response.data.data);
+                   
+                })
+            } catch (error){
+                console.log(error);
+                
+            }
+        };
+        getInstructorSubjects();
     },[]);
     const [isEditing, setIsEditing] = useState(false);
 
@@ -191,18 +222,54 @@ const FacultyProfile = () => {
       {/* Main Profile Header Card */}
       <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden mb-4">
         {/* Decorative Institutional Header Band */}
-        <div className="h-28 sm:h-36 bg-linear-to-r from-indigo-100 via-indigo-50 to-slate-100" />
+        <div className="h-28 sm:h-36 bg-linear-to-r from-pink-100 via-rose-50 to-indigo-100" />
 
         <div className="px-6 sm:px-8 pb-6 sm:pb-8 pt-0 relative">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between -mt-14 sm:-mt-16 gap-4 mb-6">
             {/* Avatar with Optional Upload */}
             <div className="relative group self-start">
-              <img
-                //src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=240&h=240&fit=crop&crop=face"
-                src={instructorPhotoUrl}
-                alt={profile.name}
-                className="w-28 h-28 sm:w-32 sm:h-32 rounded-2xl object-cover ring-4 ring-white shadow-md bg-white"
-              />
+            {/* <img
+            src={instructorPhotoUrl}
+            alt={instructorDetails.displayName}
+            className="w-28 h-28 sm:w-32 sm:h-32 rounded-2xl object-cover ring-4 ring-white shadow-md bg-white"
+          /> */}
+
+{isPhotoLoading ? (
+  <div
+    role="status"
+    aria-label="Loading profile photo"
+    className="flex items-center justify-center w-28 h-28 sm:w-32 sm:h-32 rounded-2xl ring-4 ring-white shadow-md bg-slate-100 text-slate-500 shrink-0"
+  >
+    <LoaderCircle
+      size={18}
+      className="animate-spin motion-reduce:animate-none"
+      aria-hidden="true"
+    />
+  </div>
+) : (
+//   <img
+//     src={isProfilePhotoPresent && instructorPhotoUrl ? instructorPhotoUrl : <BookOpen size={18}/>}
+//     alt={instructorDetails.displayName || "Instructor profile"}
+//     className="w-28 h-28 sm:w-32 sm:h-32 rounded-2xl object-cover ring-4 ring-white shadow-md bg-white shrink-0"
+//   />
+<>{isProfilePhotoPresent && instructorPhotoUrl ? (
+    <img
+      src={instructorPhotoUrl}
+      alt={instructorDetails.displayName || "Instructor profile"}
+      className="w-28 h-28 sm:w-32 sm:h-32 rounded-2xl object-cover ring-4 ring-white shadow-md bg-white shrink-0"
+    />
+  ) : (
+    <div
+      role="img"
+      aria-label={instructorDetails.displayName || "Instructor profile"}
+      className="flex items-center justify-center w-28 h-28 sm:w-32 sm:h-32 rounded-2xl ring-4 ring-white shadow-md bg-indigo-50 text-indigo-600 shrink-0"
+    >
+      <CircleUser size={36} aria-hidden="true" className="text-pink-500" />
+    </div>
+  )}</>
+)}
+           
+              
               {isEditing && (
                 <button
                   type="button"
@@ -233,7 +300,7 @@ const FacultyProfile = () => {
                   </label>
                   <input
                     type="text"
-                    value={formData.name}
+                    value={instructorDetails.displayName}
                     onChange={(e) => handleInputChange("name", e.target.value)}
                     className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-sm text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 font-medium"
                   />
@@ -436,6 +503,89 @@ const FacultyProfile = () => {
               </div>
             )}
           </div>
+          {/*Your subjects*/}
+          <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs space-y-4">
+          <h3 className="text-sm font-bold uppercase tracking-wider text-slate-900 flex items-center gap-2">
+              <Atom className="w-4 h-4 text-indigo-600" />
+              Subjects
+            </h3>
+            {/* <div className="flex flex-wrap gap-2">
+              {(isEditing ? instructorSubjects : instructorSubjects).map(
+                (interest) => (
+                    <div key={interest.subjectId}>
+                        <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-100">
+                            {interest.subjectName}
+                            {interest.subjectCode}
+                            {interest.board}
+                            {interest.classLevel}
+                                {isEditing && (
+                                    <button
+                                        type="button"
+                                        onClick={() => handleRemoveInterest(interest.subjectName)}
+                                        className="text-indigo-400 hover:text-indigo-700 focus:outline-none"
+                                    >
+                                        <X className="w-3.5 h-3.5" />
+                                    </button>
+                                )}
+                        </span>
+                       
+                    </div>
+                )
+              )}
+            </div> */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3 font-montserrat">
+                {instructorSubjects.map((interest) => (
+                    <article
+                        key={interest.subjectId}
+                        className="group flex flex-col justify-between rounded-xl border border-slate-200/80 bg-white p-4 shadow-xs transition-all duration-150 hover:border-indigo-200 hover:shadow-sm"
+                    >
+                     <div className="flex items-start justify-between gap-2">
+                        <h4 className="text-sm font-semibold text-slate-900 leading-snug group-hover:text-indigo-700">
+                            {interest.subjectName}
+                        </h4>
+                        <span className="shrink-0 rounded-md bg-indigo-50 px-2 py-0.5 font-mono text-[11px] font-medium text-indigo-700 ring-1 ring-inset ring-indigo-200/70">
+                            {interest.subjectCode}
+                        </span>
+                    </div>
+
+                    <dl className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3 text-xs">
+                        <div className="flex items-center gap-1.5">
+                            <dt className="text-slate-400">Board</dt>
+                            <dd className="font-medium text-slate-700">{interest.board}</dd>
+                        </div>
+
+                        <div className="flex items-center gap-1.5">
+                            <dt className="text-slate-400">Class</dt>
+                            <dd className="rounded-md bg-slate-100 px-2 py-0.5 font-semibold text-slate-700 tabular-nums">
+                                {interest.classLevel}
+                            </dd>
+                        </div>
+                    </dl>
+                    </article>
+                ))}
+            </div>
+            {/* {isEditing && (
+              <div className="flex items-center gap-2 pt-2">
+                <input
+                  type="text"
+                  placeholder="Add new research domain..."
+                  value={newInterest}
+                  onChange={(e) => setNewInterest(e.target.value)}
+                  onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), handleAddInterest())}
+                  className="flex-1 px-3 py-1.5 bg-slate-50 border border-slate-300 rounded-lg text-xs sm:text-sm text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                />
+                <button
+                  type="button"
+                  onClick={handleAddInterest}
+                  className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-lg flex items-center gap-1 transition-colors"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  Add
+                </button>
+              </div>
+            )} */}
+            </div>
+          
 
           {/* Education & Credentials */}
           <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs space-y-4">
