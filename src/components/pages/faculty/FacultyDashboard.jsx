@@ -23,6 +23,7 @@ import DynamicDate from "./facultyComponents/DynamicDate";
 const FacultyDashboard = () => {
 
     const {auth} = UseAuth(); 
+    const { saveInstructorId } = UseAuth(); 
     const [instructorDetails, setInstructorDetails] = useState([]);
 
     useEffect(()=>{
@@ -37,7 +38,11 @@ const FacultyDashboard = () => {
                 }
                 )
                 .then(function (response) {
-                   //console.log(response.data.data);
+                   const id = response.data.data.id;
+                   if(id){
+                    saveInstructorId(id);
+                   }
+                  
                    setInstructorDetails(response.data.data);
                 })
             } catch (error){

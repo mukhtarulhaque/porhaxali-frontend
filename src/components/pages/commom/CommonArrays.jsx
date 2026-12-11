@@ -5,6 +5,7 @@ import {
     LayoutDashboard,  
     MessageSquare, 
     User, 
+    Layers,
   } from 'lucide-react';
 const studentTabs = [
     { id: 'Dashboard', label: 'Dashboard', icon: LayoutDashboard, path:'/dashboard' },
@@ -23,8 +24,7 @@ const adminTabs = [
   const facultyTabs = [
     { id: "facultyDashboard", label: "Overview System", icon: LayoutDashboard, path:'/facultyDashboard'},
     { id: "facultyProfile", label: "Your Profile", icon: User, path:'/facultyProfile'},
-    { id: 'facultyCourses', label: 'Your Courses', icon: BookOpen, path:'/allCoursesByFaculty'},
-    { id: 'batches', label: 'Your Batches', icon: User, path:'/allBatches'},
+    { id: 'batches', label: 'Your Batches', icon: Layers, path:'/facultyBatches'},
   ]
 
 export {

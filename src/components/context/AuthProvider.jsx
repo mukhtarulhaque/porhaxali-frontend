@@ -99,8 +99,19 @@ export const AuthProvider = ({children}) => {
         }));
     }, []);
 
+    {/* for saving instructor id */}
+    const [instructorId, setInstructorId] = useState(() => {
+        return localStorage.getItem("instructorId") || null;
+      });
+    const saveInstructorId = (id) => {
+        if (!id) return;
+        localStorage.setItem("instructorId", String(id));
+        setInstructorId(String(id));
+      };
+       {/* end saving instructor id */}
     return (
-        <AuthContext.Provider value={{ auth, setAuth, clearAuth, refreshCurrentUser, updateStudentProfileState }}>
+        <AuthContext.Provider value={{ auth, setAuth, clearAuth, refreshCurrentUser, updateStudentProfileState,instructorId,
+            saveInstructorId, }}>
             {children}
         </AuthContext.Provider>
     )
