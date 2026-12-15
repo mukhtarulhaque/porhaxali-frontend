@@ -25,16 +25,27 @@ import {
 import { facultyTabs } from "../commom/CommonArrays";
 
 const DAYS_OF_WEEK = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+const DAY_MAP = {
+    Mon: "MONDAY",
+    Tue: "TUESDAY",
+    Wed: "WEDNESDAY",
+    Thu: "THURSDAY",
+    Fri: "FRIDAY",
+    Sat: "SATURDAY",
+    Sun: "SUNDAY",
+  };
 
 const emptyForm = {
+  classId: "",
   subjectId: "",
   batchName: "",
-  scheduleDays: [],
+  description: "",
+  daysOfWeek: [],
   startTime: "",
   endTime: "",
-  maxStudents: "30",
-  mode: "Online",
-  status: "Active",
+  capacity: "30",
+//   mode: "Online",
+//   status: "Active",
 };
 
 const errorText = (error, fallback) =>
@@ -42,7 +53,7 @@ const errorText = (error, fallback) =>
 
 const FacultyBatches = () => {
   const [batches, setBatches] = useState([]);
-  const [subjects, setSubjects] = useState([]);
+  const [subjects, setSubjects] = useState([]); console.log(subjects);
 
   // Filtering & grouping controls
   const [selectedSubjectId, setSelectedSubjectId] = useState("ALL");
@@ -62,10 +73,11 @@ const FacultyBatches = () => {
   const [pageError, setPageError] = useState("");
 
   const {instructorId} = UseAuth();
+  const { auth } = UseAuth();
 
   const loadBatches = async () => {
     const res = await Axios.get(GET_FACULTY_BATCHES.concat(instructorId));
-    setBatches(res.data?.data || []);
+    setBatches(res.data?.data || []); console.log(batches);
   };
 
   useEffect(() => {
@@ -76,7 +88,7 @@ const FacultyBatches = () => {
           Axios.get(GET_LOGIN_INSTRUCTOR_SUBJECTS),
         ]);
         setBatches(batchRes.data?.data || []);
-        setSubjects(subjectRes.data?.data || []);
+        setSubjects(subjectRes.data?.data || []); 
       } catch (err) {
         setPageError(errorText(err, "Unable to load your batches right now."));
       } finally {
@@ -149,25 +161,59 @@ const FacultyBatches = () => {
 
   const toggleDay = (day) => {
     setForm((prev) => {
-      const exists = prev.scheduleDays.includes(day);
+      const exists = prev.daysOfWeek.includes(day);
       return {
         ...prev,
-        scheduleDays: exists
-          ? prev.scheduleDays.filter((d) => d !== day)
-          : [...prev.scheduleDays, day],
+        daysOfWeek: exists
+          ? prev.daysOfWeek.filter((d) => d !== day)
+          : [...prev.daysOfWeek, day],
       };
     });
   };
 
-  const openCreateModal = () => {
+//   const openCreateModal = () => {
+//     setForm({
+//       ...emptyForm,
+//       subjectId:
+//         selectedSubjectId !== "ALL"
+//           ? String(selectedSubjectId)
+//           : subjects[0]?.subjectId
+//           ? String(subjects[0].subjectId)
+//           : "",
+//     classId: 
+//         selectedSubjectId !== "ALL"
+//             ? String(selectedSubjectId)
+//             : subjects[0]?.classId
+//             ? String(subjects[0].classId)
+//             :""
+//     });
+//     setFormError("");
+//     setIsCreateOpen(true);
+//   };
+
+const handleSubjectChange = (e) => {
+    const nextSubjectId = e.target.value;
+    const matchedSubject = subjects.find(
+      (s) => String(s.subjectId) === String(nextSubjectId)
+    );
+  
+    setForm((prev) => ({
+      ...prev,
+      subjectId: nextSubjectId,
+      classId: matchedSubject?.classId ? String(matchedSubject.classId) : "",
+    }));
+  };
+
+const openCreateModal = () => {
+    const initialSubject =
+      selectedSubjectId !== "ALL"
+        ? subjects.find((s) => String(s.subjectId) === String(selectedSubjectId))
+        : subjects[0];
+  
     setForm({
       ...emptyForm,
-      subjectId:
-        selectedSubjectId !== "ALL"
-          ? String(selectedSubjectId)
-          : subjects[0]?.subjectId
-          ? String(subjects[0].subjectId)
-          : "",
+      subjectId: initialSubject?.subjectId ? String(initialSubject.subjectId) : "",
+      classId: initialSubject?.classId ? String(initialSubject.classId) : "",
     });
     setFormError("");
     setIsCreateOpen(true);
@@ -178,6 +224,7 @@ const FacultyBatches = () => {
     setForm({
       subjectId: String(batch.subjectId || ""),
       batchName: batch.batchName || "",
+      batchDescription: batch.batchDescription || "",
       scheduleDays: Array.isArray(batch.scheduleDays) ? batch.scheduleDays : [],
       startTime: batch.startTime || "",
       endTime: batch.endTime || "",
@@ -190,30 +237,78 @@ const FacultyBatches = () => {
   };
 
   const handleCreate = async (e) => {
-    // e.preventDefault();
-    // if (form.scheduleDays.length === 0) {
-    //   setFormError("Please select at least one class day.");
-    //   return;
-    // }
-    // setIsSaving(true);
-    // setFormError("");
-    // try {
+    e.preventDefault();
+    if (form.daysOfWeek.length === 0) {
+      setFormError("Please select at least one class day.");
+      return;
+    }
+    setIsSaving(true);
+    setFormError("");
+    try {
+        const formatTimeWithSeconds = (time) =>
+            time && time.length === 5 ? `${time}:00` : time;
+        const formatDaysForSpring = (days = []) =>
+            days.map((day) => DAY_MAP[day] || day.toUpperCase());
+
+const payload = {
+    classId: Number(form.classId),
+    subjectId: Number(form.subjectId),
+    instructorId: Number(instructorId),
+    createdByUserId: Number(instructorId),
+    batchName: form.batchName.trim(),
+    description: form.description?.trim() || "",
+    //daysOfWeek: form.daysOfWeek.join(","), // If backend expects a string, use: form.daysOfWeek.join(",")
+    daysOfWeek: formatDaysForSpring(form.daysOfWeek),
+    startTime: formatTimeWithSeconds(form.startTime),
+    endTime: formatTimeWithSeconds(form.endTime),
+    capacity: Number(form.capacity),
+//   mode: form.mode,
+//   status: form.status,
+};
     //   const payload = {
     //     ...form,
+    //     instructorId: instructorId,
+    //     createdByUserId: instructorId,
+    //     classId: Number(form.classId),
     //     subjectId: Number(form.subjectId),
-    //     maxStudents: Number(form.maxStudents),
+    //     maxStudents: Number(form.capacity),
     //   };
-    //   const res = await Axios.post(POST_FACULTY_BATCH, payload);
-    //   if (res.data?.success !== false) {
-    //     setIsCreateOpen(false);
-    //     setForm(emptyForm);
-    //     await loadBatches();
-    //   }
-    // } catch (err) {
-    //   setFormError(errorText(err, "Unable to create batch."));
-    // } finally {
-    //   setIsSaving(false);
-    // }
+      console.log(payload)
+      const res = await Axios.post(POST_BATCH, payload,
+        {
+            headers: {
+                'Authorization': `Bearer ${auth.jwtToken}`, // Ensure space after Bearer
+                'Accept': 'application/json'
+            }
+        }
+        ); console.log(res);
+      if (res.data?.success !== false) {
+        setIsCreateOpen(false);
+        setForm(emptyForm);
+        await loadBatches();
+      }
+    } catch (err) {
+       setFormError(errorText(err, "Unable to create batch."));
+       const serverData = err.response?.data;
+       console.error("FULL 400 ERROR:", JSON.stringify(serverData, null, 2));
+       //console.error("SENT PAYLOAD:", JSON.stringify(payload, null, 2));
+     
+       // Extract field-level Spring Boot validation messages if present
+       const fieldErrors = serverData?.errors
+         ? Object.entries(serverData.errors)
+             .map(([field, msg]) => `${field}: ${msg}`)
+             .join(", ")
+         : "";
+     
+       setFormError(
+         fieldErrors ||
+           serverData?.message ||
+           serverData?.error ||
+           errorText(err, "Unable to create batch.")
+       );
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   const handleUpdate = async (e) => {
@@ -229,8 +324,8 @@ const FacultyBatches = () => {
         ...form,
         subjectId: Number(form.subjectId),
         maxStudents: Number(form.maxStudents),
-      };
-      const res = await Axios.put(`${POST_FACULTY_BATCH}${editingId}`, payload);
+      }; console.log(payload)
+      const res = await Axios.put(`${POST_BATCH}${editingId}`, payload);
       if (res.data?.success !== false) {
         setIsEditOpen(false);
         setEditingId(null);
@@ -279,7 +374,7 @@ const FacultyBatches = () => {
         <label className="block text-xs font-semibold uppercase tracking-wide text-slate-600">
           Subject *
         </label>
-        <select
+        {/* <select
           required
           value={form.subjectId}
           onChange={updateField("subjectId")}
@@ -292,7 +387,22 @@ const FacultyBatches = () => {
               {sub.board ? ` (${sub.board} · Class ${sub.classLevel})` : ""}
             </option>
           ))}
-        </select>
+        </select> */}
+        <select
+  required
+  value={form.subjectId}
+  onChange={handleSubjectChange}
+  className="mt-1.5 w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-100"
+>
+  <option value="" disabled>
+    Select a subject
+  </option>
+  {subjects.map((sub) => (
+    <option key={sub.subjectId} value={String(sub.subjectId)}>
+      {sub.subjectName} {sub.classLevel ? `(Class ${sub.classLevel})` : ""}
+    </option>
+  ))}
+</select>
       </div>
 
       {/* Batch Name */}
@@ -310,6 +420,21 @@ const FacultyBatches = () => {
         />
       </div>
 
+      {/* Batch Description*/}
+      <div>
+        <label className="block text-xs font-semibold uppercase tracking-wide text-slate-600">
+          Batch Description *
+        </label>
+        <textarea
+            required
+            maxLength={120}
+            value={form.description}
+            onChange={updateField("description")}
+            placeholder="e.g., Covers full CBSE Class 10 syllabus with weekly mock tests, NCERT problem-solving, and live doubt-clearing sessions."
+            className="mt-1.5 h-24 resize-none w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-100"
+        />
+      </div>
+
       {/* Days of Week Multi-select Pills */}
       <div>
         <label className="block text-xs font-semibold uppercase tracking-wide text-slate-600">
@@ -317,7 +442,7 @@ const FacultyBatches = () => {
         </label>
         <div className="mt-1.5 flex flex-wrap gap-1.5">
           {DAYS_OF_WEEK.map((day) => {
-            const active = form.scheduleDays.includes(day);
+            const active = form.daysOfWeek.includes(day);
             return (
               <button
                 key={day}
@@ -375,8 +500,8 @@ const FacultyBatches = () => {
             min={1}
             max={500}
             required
-            value={form.maxStudents}
-            onChange={updateField("maxStudents")}
+            value={form.capacity}
+            onChange={updateField("capacity")}
             className="mt-1.5 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-100"
           />
         </div>
