@@ -266,22 +266,22 @@ return(
                     </span>
                   </div>
 
+                 
                   <div className="mt-3 flex flex-wrap gap-1.5 border-t border-slate-100 pt-3">
-                    {subjects.slice(0, 3).map((s) => (
-                      <span
-                        key={s.subjectId}
-                        className="rounded-md bg-indigo-50 px-2 py-0.5 text-[11px] font-medium text-indigo-700"
-                      >
-                        {/* {s.subjectName} · {s.board} {s.classLevel} */}
-                        {s}
-                      </span>
-                    ))}
-                    {subjects.length > 3 && (
-                      <span className="rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-600">
-                        +{subjects.length - 3} more
-                      </span>
-                    )}
-                  </div>
+  {subjects.slice(0, 3).map((s, idx) => (
+    <span
+      key={s.subjectId || idx}
+      className="rounded-md bg-indigo-50 px-2 py-0.5 text-[11px] font-medium text-indigo-700"
+    >
+      {typeof s === "string" ? s : s.subjectName}
+    </span>
+  ))}
+  {subjects.length > 3 && (
+    <span className="rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-600">
+      +{subjects.length - 3} more
+    </span>
+  )}
+</div>
 
                   {/* {onSelectTeacher && (
                     <button
@@ -330,76 +330,73 @@ return(
                         </div>
                       </td>
 
-                      <td ref={containerRef} className="px-4 py-3">
-                        <div className="flex flex-wrap gap-1.5">
-                          {subjects.slice(0, 2).map((s) => {
-                            //const extraSubjects = subjects.slice(2);
-                            return(
-                            <span
-                              key={s.subjectId}
-                              className="inline-flex items-center gap-1 rounded-md bg-indigo-50 px-2 py-0.5 text-xs font-medium text-indigo-700"
-                            >
-                              <span>{s}</span>
-                              <span className="font-mono text-[11px] text-indigo-500">
-                                {s.subjectCode}
-                              </span>
-                            </span>
-                 ) })}
-                          {/* {subjects.length > 2 && (
-                            <span className="rounded-md bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600 tabular-nums">
-                              +{subjects.length - 2}
-                              
-                            </span>
-                          )} */}
-                         
-                         {subjects.length > 2 && (
-                    <div className="relative inline-flex">
-                        <button
-                            type="button"
-                            onClick={() =>
-                            setOpenTeacherId((prev) => (prev === teacher.id ? null : teacher.id))
-                                }
-                            className="rounded-md bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-700 tabular-nums hover:bg-indigo-100 hover:text-indigo-700 hover:cursor-pointer"
-                        >
-                            +{subjects.length - 2}
-                        </button>
-                        {openTeacherId === teacher.id && (
-                            <div
-                                role="dialog"
-                                aria-label="Additional subjects"
-                                className="absolute bottom-full left-1/2 z-30 mb-2 w-60 -translate-x-1/2 rounded-xl border border-slate-200 bg-white p-3 shadow-lg ring-1 ring-slate-900/5 sm:w-64"
-                            >
-                                <div className="mb-2 flex items-center justify-between border-b border-slate-100 pb-1.5">
-                                    <span className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
-                                        More Subjects ({subjects.length - 2})
-                                    </span>
-                                    <button
-                                        type="button"
-                                        onClick={() => setOpenTeacherId(null)}
-                                        aria-label="Close subjects popup"
-                                        className="rounded p-0.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600 hover:cursor-pointer"
-                                    >
-                                        <X className="h-3.5 w-3.5" />
-                                    </button>
-                                </div>
-                            <ul className="space-y-1.5">
-                                {subjects.slice(2).map((s, idx) => (
-                                    <li
-                                        key={s.subjectId || idx}
-                                        className="flex items-center justify-between gap-2 rounded-lg bg-slate-50 px-2.5 py-1.5 text-xs"
-                                    >
-                                    <span className="font-medium text-slate-800">
-                                        {typeof s === "string" ? s : s.subjectName}
-                                    </span>
-                                    </li>
-                                ))}
-                            </ul>
-                        </div>
-                        )}
-                    </div>
-                    )}
-                </div>
-            </td>
+                    
+            <td ref={containerRef} className="px-4 py-3">
+  <div className="flex flex-wrap gap-1.5">
+    {subjects.slice(0, 2).map((s, idx) => (
+      <span
+        key={s.subjectId || idx}
+        className="inline-flex items-center gap-1 rounded-md bg-indigo-50 px-2 py-0.5 text-xs font-medium text-indigo-700"
+      >
+        <span>{typeof s === "string" ? s : s.subjectName}</span>
+        {s?.subjectCode && (
+          <span className="font-mono text-[11px] text-indigo-500">
+            {s.subjectCode}
+          </span>
+        )}
+      </span>
+    ))}
+
+    {subjects.length > 2 && (
+      <div className="relative inline-flex">
+        <button
+          type="button"
+          onClick={() =>
+            setOpenTeacherId((prev) =>
+              prev === teacher.id ? null : teacher.id
+            )
+          }
+          className="rounded-md bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-700 tabular-nums hover:bg-indigo-100 hover:text-indigo-700 hover:cursor-pointer"
+        >
+          +{subjects.length - 2}
+        </button>
+        {openTeacherId === teacher.id && (
+          <div
+            role="dialog"
+            aria-label="Additional subjects"
+            className="absolute bottom-full left-1/2 z-30 mb-2 w-60 -translate-x-1/2 rounded-xl border border-slate-200 bg-white p-3 shadow-lg ring-1 ring-slate-900/5 sm:w-64"
+          >
+            <div className="mb-2 flex items-center justify-between border-b border-slate-100 pb-1.5">
+              <span className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+                More Subjects ({subjects.length - 2})
+              </span>
+              <button
+                type="button"
+                onClick={() => setOpenTeacherId(null)}
+                aria-label="Close subjects popup"
+                className="rounded p-0.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600 hover:cursor-pointer"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            </div>
+            <ul className="space-y-1.5">
+              {subjects.slice(2).map((s, idx) => (
+                <li
+                  key={s.subjectId || idx}
+                  className="flex items-center justify-between gap-2 rounded-lg bg-slate-50 px-2.5 py-1.5 text-xs"
+                >
+                  <span className="font-medium text-slate-800">
+                    {typeof s === "string" ? s : s.subjectName}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </div>
+    )}
+  </div>
+</td>
             <td className="px-4 py-3">
                 <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700">
                     {teacher.status || "Active"}
