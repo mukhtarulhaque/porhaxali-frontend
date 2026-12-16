@@ -11,6 +11,7 @@ import {
   Trash2,
   Users,
   X,
+  ChevronLeft, ChevronRight
 } from "lucide-react";
 import Axios from "../../../api/Axios";
 import DynamicModal from "../commom/Modals/DynamicModal";
@@ -53,7 +54,7 @@ const errorText = (error, fallback) =>
 
 const FacultyBatches = () => {
   const [batches, setBatches] = useState([]);
-  const [subjects, setSubjects] = useState([]); console.log(subjects);
+  const [subjects, setSubjects] = useState([]); console.log(batches);
 
   // Filtering & grouping controls
   const [selectedSubjectId, setSelectedSubjectId] = useState("ALL");
@@ -80,6 +81,64 @@ const FacultyBatches = () => {
     setBatches(res.data?.data || []); console.log(batches);
   };
 
+  const BATCHES_PER_PAGE = 3;
+
+  const [currentPage, setCurrentPage] = useState(1);
+  
+  // Helper: safely extract subject ID regardless of API shape
+  const getSubjectId = (item) =>
+    String(
+      item?.subjectId ??
+        item?.subject_id ??
+        item?.subject?.subjectId ??
+        item?.subject?.id ??
+        item?.id ??
+        ""
+    );
+  
+  // 1. Filter batches by clicked Subject button + Search input
+  const filteredBatches = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+  
+    return (batches || []).filter((batch) => {
+      const batchSubId = getSubjectId(batch);
+      const matchesSubject =
+        selectedSubjectId === "ALL" || batchSubId === String(selectedSubjectId);
+  
+      if (!matchesSubject) return false;
+      if (!q) return true;
+  
+      const searchableText = [
+        batch.batchName,
+        batch.subjectName,
+        batch.subject?.subjectName,
+        batch.classLevel,
+        batch.mode,
+        batch.status,
+        batch.description,
+        batch.batchDescription,
+        ...(batch.scheduleDays || []),
+      ]
+        .filter(Boolean)
+        .join(" ")
+        .toLowerCase();
+  
+      return searchableText.includes(q);
+    });
+  }, [batches, selectedSubjectId, searchQuery]);
+  
+  // 2. Reset to Page 1 whenever search, subject filter, or batch list changes
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [selectedSubjectId, searchQuery, batches.length]);
+  
+  // 3. Slice 3 cards per page
+  const totalBatches = filteredBatches.length;
+  const totalPages = Math.max(1, Math.ceil(totalBatches / BATCHES_PER_PAGE));
+  const safePage = Math.min(currentPage, totalPages);
+  const startIdx = (safePage - 1) * BATCHES_PER_PAGE;
+  const visibleBatches = filteredBatches.slice(startIdx, startIdx + BATCHES_PER_PAGE);   
+
   useEffect(() => {
     const initPage = async () => {
       try {
@@ -97,35 +156,6 @@ const FacultyBatches = () => {
     };
     initPage();
   }, []);
-
-  // Filter batches by selected subject pill + search text
-  const filteredBatches = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-
-    return batches.filter((b) => {
-      const matchesSubject =
-        selectedSubjectId === "ALL" ||
-        String(b.subjectId) === String(selectedSubjectId);
-
-      if (!matchesSubject) return false;
-      if (!q) return true;
-
-      const haystack = [
-        b.batchName,
-        b.subjectName,
-        b.subjectCode,
-        b.board,
-        String(b.classLevel ?? ""),
-        b.mode,
-        ...(b.scheduleDays || []),
-      ]
-        .filter(Boolean)
-        .join(" ")
-        .toLowerCase();
-
-      return haystack.includes(q);
-    });
-  }, [batches, selectedSubjectId, searchQuery]);
 
   // Group filtered batches subject-wise
   const subjectGroups = useMemo(() => {
@@ -171,25 +201,6 @@ const FacultyBatches = () => {
     });
   };
 
-//   const openCreateModal = () => {
-//     setForm({
-//       ...emptyForm,
-//       subjectId:
-//         selectedSubjectId !== "ALL"
-//           ? String(selectedSubjectId)
-//           : subjects[0]?.subjectId
-//           ? String(subjects[0].subjectId)
-//           : "",
-//     classId: 
-//         selectedSubjectId !== "ALL"
-//             ? String(selectedSubjectId)
-//             : subjects[0]?.classId
-//             ? String(subjects[0].classId)
-//             :""
-//     });
-//     setFormError("");
-//     setIsCreateOpen(true);
-//   };
 
 const handleSubjectChange = (e) => {
     const nextSubjectId = e.target.value;
@@ -264,15 +275,7 @@ const payload = {
     capacity: Number(form.capacity),
 //   mode: form.mode,
 //   status: form.status,
-};
-    //   const payload = {
-    //     ...form,
-    //     instructorId: instructorId,
-    //     createdByUserId: instructorId,
-    //     classId: Number(form.classId),
-    //     subjectId: Number(form.subjectId),
-    //     maxStudents: Number(form.capacity),
-    //   };
+    };
       console.log(payload)
       const res = await Axios.post(POST_BATCH, payload,
         {
@@ -291,9 +294,6 @@ const payload = {
        setFormError(errorText(err, "Unable to create batch."));
        const serverData = err.response?.data;
        console.error("FULL 400 ERROR:", JSON.stringify(serverData, null, 2));
-       //console.error("SENT PAYLOAD:", JSON.stringify(payload, null, 2));
-     
-       // Extract field-level Spring Boot validation messages if present
        const fieldErrors = serverData?.errors
          ? Object.entries(serverData.errors)
              .map(([field, msg]) => `${field}: ${msg}`)
@@ -374,35 +374,21 @@ const payload = {
         <label className="block text-xs font-semibold uppercase tracking-wide text-slate-600">
           Subject *
         </label>
-        {/* <select
-          required
-          value={form.subjectId}
-          onChange={updateField("subjectId")}
-          className="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-100"
-        >
-          <option value="">Select your assigned subject</option>
-          {subjects.map((sub) => (
-            <option key={sub.subjectId || sub.id} value={sub.subjectId || sub.id}>
-              {sub.subjectName || sub.name}
-              {sub.board ? ` (${sub.board} · Class ${sub.classLevel})` : ""}
-            </option>
-          ))}
-        </select> */}
         <select
-  required
-  value={form.subjectId}
-  onChange={handleSubjectChange}
-  className="mt-1.5 w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-100"
->
-  <option value="" disabled>
-    Select a subject
-  </option>
-  {subjects.map((sub) => (
-    <option key={sub.subjectId} value={String(sub.subjectId)}>
-      {sub.subjectName} {sub.classLevel ? `(Class ${sub.classLevel})` : ""}
-    </option>
-  ))}
-</select>
+            required
+            value={form.subjectId}
+            onChange={handleSubjectChange}
+            className="mt-1.5 w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-100"
+        >
+            <option value="" disabled>
+                Select a subject
+            </option>
+            {subjects.map((sub) => (
+                <option key={sub.subjectId} value={String(sub.subjectId)}>
+                    {sub.subjectName} {sub.classLevel ? `(Class ${sub.classLevel})` : ""}
+                </option>
+            ))}
+        </select>
       </div>
 
       {/* Batch Name */}
@@ -610,13 +596,13 @@ const payload = {
           </div>
 
           {/* Subject Filter Pills + Search Bar */}
-          <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+          <div className="flex flex-col gap-3 m-0 lg:flex-row lg:items-center lg:justify-between">
             {/* Horizontal scrollable subject tabs on mobile */}
             <div className="flex items-center gap-2 overflow-x-auto pb-1">
               <button
                 type="button"
                 onClick={() => setSelectedSubjectId("ALL")}
-                className={`shrink-0 rounded-xl px-3.5 py-2 text-xs font-semibold transition-all ${
+                className={`shrink-0 hover:cursor-pointer rounded-xl px-3.5 py-2 text-xs font-semibold transition-all ${
                   selectedSubjectId === "ALL"
                     ? "bg-indigo-600 text-white shadow-xs"
                     : "border border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
@@ -624,7 +610,6 @@ const payload = {
               >
                 All Subjects ({batches.length})
               </button>
-
               {subjects.map((sub) => {
                 const id = String(sub.subjectId || sub.id);
                 const count = batches.filter(
@@ -637,7 +622,7 @@ const payload = {
                     key={id}
                     type="button"
                     onClick={() => setSelectedSubjectId(id)}
-                    className={`shrink-0 inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold transition-all ${
+                    className={`shrink-0 hover:cursor-pointer inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold transition-all ${
                       active
                         ? "bg-indigo-600 text-white shadow-xs"
                         : "border border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
@@ -657,7 +642,6 @@ const payload = {
                 );
               })}
             </div>
-
             {/* Search Input */}
             <div className="relative w-full lg:w-72">
               <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
@@ -673,13 +657,18 @@ const payload = {
                   type="button"
                   onClick={() => setSearchQuery("")}
                   aria-label="Clear search"
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                  className="absolute hover:cursor-pointer right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
                 >
                   <X className="h-3.5 w-3.5" />
                 </button>
               )}
             </div>
           </div>
+          <div className="">
+                <span className="text-xs font-medium text-blue-500 tabular-nums">
+                   You have {totalBatches} {totalBatches === 1 ? "batch" : "batches"} 
+                </span>
+              </div>
 
           {pageError && (
             <div
@@ -718,154 +707,193 @@ const payload = {
               </button>
             </div>
           ) : (
-            <div className="space-y-6">
-              {subjectGroups.map((group) => (
-                <section
-                  key={group.subjectId || group.subjectName}
-                  className="rounded-2xl border border-slate-200/80 bg-white p-4 sm:p-6 shadow-xs"
-                >
-                  {/* Subject Group Header */}
-                  <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3.5">
-                    <div className="flex items-center gap-2.5">
-                      <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
-                        <BookOpen className="h-4 w-4" />
-                      </span>
-                      <div>
-                        <div className="flex flex-wrap items-center gap-2">
-                          <h2 className="text-base font-bold text-slate-900">
-                            {group.subjectName}
-                          </h2>
-                          {group.subjectCode && (
-                            <span className="rounded-md bg-indigo-50 px-2 py-0.5 font-mono text-[11px] font-medium text-indigo-700 ring-1 ring-inset ring-indigo-200/70">
-                              {group.subjectCode}
-                            </span>
-                          )}
-                        </div>
-                        {(group.board || group.classLevel) && (
-                          <p className="text-xs text-slate-500">
-                            {[group.board, group.classLevel && `Class ${group.classLevel}`]
-                              .filter(Boolean)
-                              .join(" · ")}
-                          </p>
-                        )}
-                      </div>
-                    </div>
+<div className="space-y-5">
+  {/* Single 3-Column Row for All Batches */}
+  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+    {visibleBatches.map((batch) => {
+      const enrolled = Number(batch.enrolledCount || 0);
+      const max = Math.max(1, Number(batch.maxStudents || batch.capacity || 30));
+      const fillPct = Math.min(100, Math.round((enrolled / max) * 100));
 
-                    <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-700 tabular-nums">
-                      {group.items.length}{" "}
-                      {group.items.length === 1 ? "Batch" : "Batches"}
-                    </span>
-                  </div>
+      return (
+        <article
+          key={batch.id}
+          className="group flex min-w-0 flex-col justify-between rounded-2xl border border-slate-200/90 bg-white p-4 shadow-xs transition-all hover:border-indigo-200 hover:shadow-md"
+        >
+          <div className="min-w-0">
+            {/* Top Subject Pill + Status Badge */}
+            <div className="mb-2.5 flex items-center justify-between gap-2">
+              <span className="inline-flex min-w-0 items-center gap-1.5 rounded-lg bg-indigo-50 px-2.5 py-1 text-[11px] font-semibold text-indigo-700 ring-1 ring-inset ring-indigo-200/70">
+                <BookOpen className="h-3 w-3 shrink-0" />
+                <span className="truncate">
+                  {batch.subjectName || "General"}
+                  {batch.classLevel ? ` · Class ${batch.classLevel}` : ""}
+                </span>
+              </span>
 
-                  {/* Responsive Batch Cards Grid */}
-                  <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-                    {group.items.map((batch) => {
-                      const enrolled = Number(batch.enrolledCount || 0);
-                      const max = Math.max(1, Number(batch.maxStudents || 30));
-                      const fillPct = Math.min(100, Math.round((enrolled / max) * 100));
-
-                      return (
-                        <article
-                          key={batch.id}
-                          className="group flex flex-col justify-between rounded-xl border border-slate-200/90 bg-slate-50/40 p-4 transition-all hover:border-indigo-200 hover:bg-white hover:shadow-sm"
-                        >
-                          <div>
-                            {/* Batch Title + Status Badge */}
-                            <div className="flex items-start justify-between gap-2">
-                              <h3 className="text-sm font-bold text-slate-900 leading-snug group-hover:text-indigo-700">
-                                {batch.batchName}
-                              </h3>
-                              <span
-                                className={`shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
-                                  batch.status === "Active"
-                                    ? "bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-200/70"
-                                    : batch.status === "Upcoming"
-                                    ? "bg-amber-50 text-amber-700 ring-1 ring-inset ring-amber-200/70"
-                                    : "bg-slate-100 text-slate-600"
-                                }`}
-                              >
-                                {batch.status || "Active"}
-                              </span>
-                            </div>
-
-                            {/* Schedule Days & Time */}
-                            <div className="mt-3 space-y-2 text-xs text-slate-600">
-                              <div className="flex items-center gap-2">
-                                <Calendar className="h-3.5 w-3.5 shrink-0 text-indigo-500" />
-                                <div className="flex flex-wrap gap-1">
-                                  {(batch.scheduleDays || []).map((day) => (
-                                    <span
-                                      key={day}
-                                      className="rounded bg-white px-1.5 py-0.5 text-[11px] font-medium text-slate-700 ring-1 ring-slate-200/80"
-                                    >
-                                      {day}
-                                    </span>
-                                  ))}
-                                </div>
-                              </div>
-
-                              <div className="flex items-center justify-between gap-2">
-                                <span className="inline-flex items-center gap-1.5">
-                                  <Clock className="h-3.5 w-3.5 shrink-0 text-indigo-500" />
-                                  <span className="tabular-nums">
-                                    {batch.startTime} – {batch.endTime}
-                                  </span>
-                                </span>
-                                <span className="rounded-md bg-indigo-50/80 px-2 py-0.5 text-[11px] font-medium text-indigo-700">
-                                  {batch.mode || "Online"}
-                                </span>
-                              </div>
-                            </div>
-
-                            {/* Seat Capacity Progress Bar */}
-                            <div className="mt-3.5">
-                              <div className="flex items-center justify-between text-[11px]">
-                                <span className="inline-flex items-center gap-1 font-medium text-slate-500">
-                                  <Users className="h-3.5 w-3.5 text-slate-400" />
-                                  Seats Filled
-                                </span>
-                                <span className="font-semibold text-slate-700 tabular-nums">
-                                  {enrolled} / {max}
-                                </span>
-                              </div>
-                              <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-slate-200/70">
-                                <div
-                                  style={{ width: `${fillPct}%` }}
-                                  className={`h-full rounded-full transition-all ${
-                                    fillPct >= 90 ? "bg-amber-500" : "bg-indigo-600"
-                                  }`}
-                                />
-                              </div>
-                            </div>
-                          </div>
-
-                          {/* Card Footer: Edit & Delete Actions */}
-                          <div className="mt-4 flex items-center justify-end gap-2 border-t border-slate-200/70 pt-3">
-                            <button
-                              type="button"
-                              onClick={() => openEditModal(batch)}
-                              className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 transition-colors hover:border-indigo-200 hover:bg-indigo-50 hover:text-indigo-700"
-                            >
-                              <Pencil className="h-3.5 w-3.5" />
-                              Edit
-                            </button>
-                            <button
-                              type="button"
-                              disabled={deletingId === batch.id}
-                              onClick={() => handleDelete(batch)}
-                              className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-red-600 transition-colors hover:border-red-200 hover:bg-red-50 disabled:opacity-50"
-                            >
-                              <Trash2 className="h-3.5 w-3.5" />
-                              {deletingId === batch.id ? "Deleting..." : "Delete"}
-                            </button>
-                          </div>
-                        </article>
-                      );
-                    })}
-                  </div>
-                </section>
-              ))}
+              <span
+                className={`shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                  batch.status === "Active"
+                    ? "bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-200/70"
+                    : batch.status === "Upcoming"
+                    ? "bg-amber-50 text-amber-700 ring-1 ring-inset ring-amber-200/70"
+                    : "bg-slate-100 text-slate-600"
+                }`}
+              >
+                {batch.status || "Active"}
+              </span>
             </div>
+
+            {/* Batch Title */}
+            <h3
+              title={batch.batchName}
+              className="line-clamp-2 min-w-0 text-base font-bold leading-snug text-slate-900 group-hover:text-indigo-700"
+            >
+              {batch.batchName}
+            </h3>
+
+            {/* Optional Description (clamped to 2 lines so all 3 cards stay equal height) */}
+            {(batch.description || batch.batchDescription) && (
+              <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-slate-500">
+                {batch.description || batch.batchDescription}
+              </p>
+            )}
+
+            {/* Schedule Days & Time */}
+            <div className="mt-3.5 space-y-2.5 border-t border-slate-100 pt-3 text-xs text-slate-600">
+              <div className="flex items-start gap-2">
+                <Calendar className="mt-0.5 h-3.5 w-3.5 shrink-0 text-indigo-500" />
+                <div className="flex flex-wrap gap-1">
+                  {(batch.scheduleDays || []).map((day) => (
+                    <span
+                      key={day}
+                      className="rounded-md bg-slate-50 px-1.5 py-0.5 text-[11px] font-medium text-slate-700 ring-1 ring-inset ring-slate-200/80"
+                    >
+                      {day}
+                    </span>
+                  ))}
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-1.5">
+                <span className="inline-flex min-w-0 items-center gap-1.5 text-slate-700">
+                  <Clock className="h-3.5 w-3.5 shrink-0 text-indigo-500" />
+                  <span className="truncate font-medium tabular-nums">
+                    {batch.startTime} – {batch.endTime}
+                  </span>
+                </span>
+                <span className="shrink-0 rounded-md bg-indigo-50/80 px-2 py-0.5 text-[11px] font-semibold text-indigo-700">
+                  {batch.mode || "Online"}
+                </span>
+              </div>
+            </div>
+
+            {/* Seat Capacity Progress Bar */}
+            <div className="mt-3.5">
+              <div className="flex items-center justify-between text-[11px]">
+                <span className="inline-flex items-center gap-1 font-medium text-slate-500">
+                  <Users className="h-3.5 w-3.5 text-slate-400" />
+                  Seats Filled
+                </span>
+                <span className="font-semibold text-slate-700 tabular-nums">
+                  {enrolled} / {batch.capacity ?? max}
+                </span>
+              </div>
+              <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-slate-200/80">
+                <div
+                  style={{ width: `${fillPct}%` }}
+                  className={`h-full rounded-full transition-all ${
+                    fillPct >= 90 ? "bg-amber-500" : "bg-indigo-600"
+                  }`}
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* Card Footer: Equal-Width Edit & Delete Buttons */}
+          <div className="mt-4 grid grid-cols-2 gap-2 border-t border-slate-100 pt-3">
+            <button
+              type="button"
+              onClick={() => openEditModal(batch)}
+              className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 transition-colors hover:border-indigo-200 hover:bg-indigo-50 hover:text-indigo-700 hover:cursor-pointer"
+            >
+              <Pencil className="h-3.5 w-3.5 shrink-0" />
+              Edit
+            </button>
+            <button
+              type="button"
+              disabled={deletingId === batch.id}
+              onClick={() => handleDelete(batch)}
+              className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-red-600 transition-colors hover:border-red-200 hover:bg-red-50 disabled:opacity-50 hover:cursor-pointer"
+            >
+              <Trash2 className="h-3.5 w-3.5 shrink-0" />
+              {deletingId === batch.id ? "Deleting..." : "Delete"}
+            </button>
+          </div>
+        </article>
+      );
+    })}
+  </div>
+
+  {/* Global Pagination Bar (appears automatically when total batches > 3) */}
+  {totalBatches > BATCHES_PER_PAGE && (
+    <div className="flex flex-col items-center justify-between gap-3 rounded-2xl border border-slate-200/80 bg-white px-4 py-3 shadow-xs sm:flex-row">
+      <p className="text-xs text-slate-500 tabular-nums">
+        Showing{" "}
+        <span className="font-semibold text-slate-800">{startIdx + 1}</span>–
+        <span className="font-semibold text-slate-800">
+          {Math.min(startIdx + BATCHES_PER_PAGE, totalBatches)}
+        </span>{" "}
+        of <span className="font-semibold text-slate-800">{totalBatches}</span>{" "}
+        batches
+      </p>
+
+      <div className="flex items-center gap-1.5">
+        <button
+          type="button"
+          disabled={safePage === 1}
+          onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+          aria-label="Previous batches page"
+          className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 transition-colors hover:border-indigo-200 hover:bg-indigo-50 hover:text-indigo-700 disabled:cursor-not-allowed disabled:opacity-40 hover:cursor-pointer"
+        >
+          <ChevronLeft className="h-3.5 w-3.5" />
+          Prev
+        </button>
+
+        {Array.from({ length: totalPages }, (_, idx) => {
+          const page = idx + 1;
+          const isActive = page === safePage;
+          return (
+            <button
+              key={page}
+              type="button"
+              onClick={() => setCurrentPage(page)}
+              className={`h-7 min-w-7 rounded-lg px-2 text-xs font-semibold tabular-nums transition-colors hover:cursor-pointer ${
+                isActive
+                  ? "bg-indigo-600 text-white shadow-xs"
+                  : "border border-slate-200 bg-white text-slate-700 hover:border-indigo-200 hover:bg-indigo-50 hover:text-indigo-700"
+              }`}
+            >
+              {page}
+            </button>
+          );
+        })}
+
+        <button
+          type="button"
+          disabled={safePage === totalPages}
+          onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+          aria-label="Next batches page"
+          className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 transition-colors hover:border-indigo-200 hover:bg-indigo-50 hover:text-indigo-700 disabled:cursor-not-allowed disabled:opacity-40 hover:cursor-pointer"
+        >
+          Next
+          <ChevronRight className="h-3.5 w-3.5" />
+        </button>
+      </div>
+    </div>
+  )}
+</div>
+
           )}
 
           {/* Create & Update Modals */}
@@ -891,17 +919,3 @@ const payload = {
 };
 
 export default FacultyBatches;
-
-// import React from "react";
-// import UseAuth from "../../Hooks/UseAuth";
-
-// const FacultyBatches = () => {
-//     const authContext = UseAuth();
-// console.log("Full useAuth object:", authContext);
-//     const {instructorId} = UseAuth();
-//     console.log("From Batch "+instructorId);
-//     return(
-//         <>hi</>
-//     );
-// }
-// export default FacultyBatches;
