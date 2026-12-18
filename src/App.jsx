@@ -26,6 +26,7 @@ import InstructorApplicationReview from './components/pages/admin/InstructorAppl
 import FacultyProfile from './components/pages/faculty/FacultyProfile';
 import AllTeachers from './components/pages/admin/AllTeachers';
 import FacultyBatches from './components/pages/faculty/FacultyBatches';
+import AllBatches from './components/pages/admin/AllBatches';
 
 function App() {
   return (
@@ -59,6 +60,7 @@ function App() {
             <Route path='/admin/instructor-applications' element={<InstructorApplications/>}></Route>
             <Route path='/admin/instructor-applications/:applicationId/review' element={<InstructorApplicationReview/>}></Route>
             <Route path='/allTeachers' element={<AllTeachers/>}></Route>
+            <Route path='/allBatches' element={<AllBatches/>}></Route>
           </Route>
           {/* Faculty Routes */}
           <Route element={<RequireRole role="INSTRUCTOR" />}>

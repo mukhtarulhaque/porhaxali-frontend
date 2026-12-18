@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import { getInstructorApplicationCounts } from '../../../api/AdminInstructorApplications';
 import Sidebar from '../student/Sidebar';
 import { adminTabs } from '../commom/CommonArrays';
+import DashboardBatch from './components/DashboardBatch';
 
 export default function Dashboard() {
   const [requestVersion, setRequestVersion] = useState(0);
@@ -80,8 +81,11 @@ export default function Dashboard() {
                 </div>
               </Link>
             )}
+             <DashboardBatch/>
           </div>
+         
         </div>
+       
       </main>
     </div>
   );
