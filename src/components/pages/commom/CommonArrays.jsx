@@ -20,6 +20,7 @@ const adminTabs = [
     { id: 'allStudents', label: 'All Students', icon: User, path:'/allStudents'},
     { id: 'instructorApplications', label: 'Instructor Applications', icon: ClipboardCheck, path:'/admin/instructor-applications'},
     { id: 'allTeachers', label: 'All Teachers', icon: User, path:'/allTeachers'},
+    { id: 'allBatches', label: 'All Batches', icon: Layers, path:'/allBatches'},
   ]
   const facultyTabs = [
     { id: "facultyDashboard", label: "Overview System", icon: LayoutDashboard, path:'/facultyDashboard'},
