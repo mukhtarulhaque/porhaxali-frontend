@@ -90,7 +90,11 @@ const DashboardBatch = () => {
             const penAppCount = uniqueBatches.filter(
                 (b) => b.approvalStatus?.toUpperCase() === "PENDING" // replace with exact value from console
               ).length;
+            const appCount = uniqueBatches.filter(
+                (b) => b.approvalStatus?.toUpperCase() == "APPROVED"
+            ).length;
             setPendingApprovalCount(penAppCount);
+            setApprovalCount(appCount);
             setBatches(uniqueBatches);
           } catch (err) {
             console.error("API Error:", err.response?.data || err.message);

@@ -9,14 +9,14 @@ import {
   RefreshCw,
 } from "lucide-react";
 import Sidebar from "../student/Sidebar";
-import { GET_ALL_BATCHES, GET_ALL_INSTRUCTORS_PUBLIC } from "../../../api/Urls";
+import { GET_ALL_BATCHES, GET_ALL_INSTRUCTORS_PUBLIC, PATCH_BATCH_APP_REJECT } from "../../../api/Urls";
 import UseAuth from "../../Hooks/UseAuth";
 import { adminTabs } from "../commom/CommonArrays";
 
-const APPROVE_BATCH_URL = (id) =>
-  `https://porhaxali-backend-production.up.railway.app/api/batches/${id}/approve`;
-const REJECT_BATCH_URL = (id) =>
-  `https://porhaxali-backend-production.up.railway.app/api/batches/${id}/reject`;
+// const APPROVE_BATCH_URL = (id) => PATCH_BATCH_APP_REJECT`/${id}/approve`;
+// const REJECT_BATCH_URL = (id) => PATCH_BATCH_APP_REJECT`/${id}/reject`;
+const APPROVE_BATCH_URL = (id) => `${PATCH_BATCH_APP_REJECT}/${id}/approve`;
+const REJECT_BATCH_URL = (id) => `${PATCH_BATCH_APP_REJECT}/${id}/reject`;
 
 const AllBatches = () => {
   const [batches, setBatches] = useState([]);
@@ -157,7 +157,10 @@ const AllBatches = () => {
           ? APPROVE_BATCH_URL(id)
           : REJECT_BATCH_URL(id);
 
-      await Axios.put(url, {}, { headers });
+    const adminUserId = auth?.userId ?? auth?.id;
+
+      await Axios.patch(url, {adminUserId}, { headers });
+
 
       setBatches((prev) =>
         prev.map((b) =>
@@ -343,8 +346,8 @@ const AllBatches = () => {
 
             {/* Loading / Error / Empty / Grid States */}
             {isLoading ? (
-              <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-                {[1, 2, 3].map((n) => (
+              <div className="grid grid-cols-1 gap-5 md:grid-cols-2 2xl:grid-cols-3">
+                {[1, 2].map((n) => (
                   <div
                     key={n}
                     className="h-48 animate-pulse rounded-2xl border border-slate-200 bg-slate-100"
