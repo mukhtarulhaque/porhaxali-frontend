@@ -13,8 +13,6 @@ import { GET_ALL_BATCHES, GET_ALL_INSTRUCTORS_PUBLIC, PATCH_BATCH_APP_REJECT } f
 import UseAuth from "../../Hooks/UseAuth";
 import { adminTabs } from "../commom/CommonArrays";
 
-// const APPROVE_BATCH_URL = (id) => PATCH_BATCH_APP_REJECT`/${id}/approve`;
-// const REJECT_BATCH_URL = (id) => PATCH_BATCH_APP_REJECT`/${id}/reject`;
 const APPROVE_BATCH_URL = (id) => `${PATCH_BATCH_APP_REJECT}/${id}/approve`;
 const REJECT_BATCH_URL = (id) => `${PATCH_BATCH_APP_REJECT}/${id}/reject`;
 
@@ -29,6 +27,10 @@ const AllBatches = () => {
   const [statusFilter, setStatusFilter] = useState("ALL");
   const [actionLoadingId, setActionLoadingId] = useState(null);
   const { auth } = UseAuth();
+
+  const [rejectModalBatch, setRejectModalBatch] = useState(null);
+  const [rejectReason, setRejectReason] = useState("");
+  const [rejectReasonError, setRejectReasonError] = useState("");
 
   const getHeaders = useCallback(() => {
     const token = auth?.jwtToken || localStorage.getItem("jwtToken");
@@ -157,10 +159,17 @@ const AllBatches = () => {
           ? APPROVE_BATCH_URL(id)
           : REJECT_BATCH_URL(id);
 
-    const adminUserId = auth?.userId ?? auth?.id;
-
-      await Axios.patch(url, {adminUserId}, { headers });
-
+      const adminUserId = auth?.userId ?? auth?.id;
+      const payload =
+      nextStatus === "REJECTED"
+        ? {
+            adminUserId,
+            rejectReason, // change to rejectionReason if your backend uses that name
+          }
+        : {
+            adminUserId,
+          };
+      await Axios.patch(url, payload, { headers });
 
       setBatches((prev) =>
         prev.map((b) =>
@@ -172,6 +181,12 @@ const AllBatches = () => {
         "success",
         `Batch "${batch.batchName || batch.name || `#${id}`}" marked as ${nextStatus.toLowerCase()}.`
       );
+
+      if (nextStatus === "REJECTED") {
+        setRejectModalBatch(null);
+        setRejectReason("");
+        setRejectReasonError("");
+      }
     } catch (err) {
       console.error(`Failed to update batch ${id}:`, err);
       showToast(
@@ -239,6 +254,42 @@ const AllBatches = () => {
       </span>
     );
   };
+
+  const statusCounts = {
+    ALL: batches.length,
+    PENDING_APPROVAL: batches.filter((b) => {
+      const s = (b.approvalStatus || "PENDING_APPROVAL").toUpperCase();
+      return s === "PENDING_APPROVAL" || s === "PENDING";
+    }).length,
+    APPROVED: batches.filter(
+      (b) => (b.approvalStatus || "").toUpperCase() === "APPROVED"
+    ).length,
+    REJECTED: batches.filter(
+      (b) => (b.approvalStatus || "").toUpperCase() === "REJECTED"
+    ).length,
+  };
+
+  const openRejectModal = (batch) => {
+        setRejectModalBatch(batch);
+        setRejectReason("");
+        setRejectReasonError("");
+    };
+  
+  const closeRejectModal = () => {
+        setRejectModalBatch(null);
+        setRejectReason("");
+        setRejectReasonError("");
+    };
+  
+  const handleConfirmReject = (e) => {
+        e.preventDefault();
+        const trimmed = rejectReason.trim();
+        if (!trimmed) {
+        setRejectReasonError("Please enter a reason for rejecting this batch.");
+        return;
+        }
+        handleStatusUpdate(rejectModalBatch, "REJECTED", trimmed);
+    };
 
   return (
     <div className="flex min-h-[calc(100vh-4rem)] bg-slate-50 font-montserrat text-slate-800">
@@ -323,24 +374,37 @@ const AllBatches = () => {
               {/* Status Filter Pills */}
               <div className="flex flex-wrap gap-2">
                 {[
-                  { label: "All", value: "ALL" },
-                  { label: "Pending Approval", value: "PENDING_APPROVAL" },
-                  { label: "Approved", value: "APPROVED" },
-                  { label: "Rejected", value: "REJECTED" },
+                    { label: "All", value: "ALL", count: statusCounts.ALL },
+                        {
+                            label: "Pending Approval",
+                            value: "PENDING_APPROVAL",
+                            count: statusCounts.PENDING_APPROVAL,
+                        },
+                        { label: "Approved", value: "APPROVED", count: statusCounts.APPROVED },
+                        { label: "Rejected", value: "REJECTED", count: statusCounts.REJECTED },
                 ].map((tab) => (
-                  <button
-                    key={tab.value}
-                    type="button"
-                    onClick={() => setStatusFilter(tab.value)}
-                    className={`rounded-full hover:cursor-pointer px-3.5 py-1.5 text-xs font-medium transition ${
-                      statusFilter === tab.value
+                    <button
+                        key={tab.value}
+                        type="button"
+                        onClick={() => setStatusFilter(tab.value)}
+                        className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium transition hover:cursor-pointer ${
+                        statusFilter === tab.value
                         ? "bg-slate-900 text-white"
                         : "border border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
                     }`}
-                  >
-                    {tab.label}
-                  </button>
-                ))}
+                >
+                <span>{tab.label}</span>
+                <span
+                    className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+                        statusFilter === tab.value
+                        ? "bg-white/20 text-white"
+                        : "bg-slate-100 text-slate-700"
+                    }`}
+                >
+                    {tab.count}
+                </span>
+            </button>
+            ))}
               </div>
             </div>
 
@@ -500,35 +564,109 @@ const AllBatches = () => {
 
         {/* Action Buttons */}
         <div className="mt-5 flex items-center gap-2.5 border-t border-slate-100 pt-4">
-          <button
-            type="button"
-            disabled={isBusy || status === "APPROVED"}
-            onClick={() => handleStatusUpdate(batch, "APPROVED")}
-            className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-3 py-2.5 text-xs font-semibold text-white transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            <CheckCircle className="h-4 w-4 shrink-0" />
-            {isBusy ? "Updating..." : "Approve"}
-          </button>
+            {batch.status !== "OPEN" && (
+                <button
+                    type="button"
+                    disabled={isBusy}
+                    onClick={() => handleStatusUpdate(batch, "APPROVED")}
+                    className="inline-flex hover:cursor-pointer flex-1 items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-3 py-2.5 text-xs font-semibold text-white transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                <CheckCircle className="h-4 w-4 shrink-0" />
+                    {isBusy ? "Updating..." : "Approved"}
+                </button>
+             )}
 
-          <button
-            type="button"
-            disabled={isBusy || status === "REJECTED"}
-            onClick={() => handleStatusUpdate(batch, "REJECTED")}
-            className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2.5 text-xs font-semibold text-rose-700 transition hover:bg-rose-100 disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            <XCircle className="h-4 w-4 shrink-0" />
-            Reject
-          </button>
+            {batch.status !== "CLOSED" && (
+                <button
+                    type="button"
+                    disabled={isBusy}
+                    onClick={() => openRejectModal(batch)}
+                    className="inline-flex hover:cursor-pointer flex-1 items-center justify-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2.5 text-xs font-semibold text-rose-700 transition hover:bg-rose-100 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                    <XCircle className="h-4 w-4 shrink-0" />
+                        {isBusy ? "Updating..." : "Reject"}
+                </button>
+            )}
         </div>
       </div>
     );
   })}
 </div>
-            </>
-            
-            )}
+</>
+)}
+</div>
+</main>
+      {rejectModalBatch && (
+  <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4 backdrop-blur-[1px]">
+    <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-xl">
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <h3 className="text-lg font-semibold text-slate-900">
+            Reject Batch
+          </h3>
+          <p className="mt-1 text-xs text-slate-500">
+            Provide a reason for rejecting{" "}
+            <span className="font-semibold text-slate-700">
+              {rejectModalBatch.batchName ||
+                rejectModalBatch.name ||
+                `Batch #${rejectModalBatch.id ?? rejectModalBatch.batchId}`}
+            </span>
+            .
+          </p>
         </div>
-      </main>
+        <button
+          type="button"
+          onClick={closeRejectModal}
+          className="rounded-lg p-1 hover:cursor-pointer text-slate-400 transition hover:bg-slate-100 hover:text-slate-600"
+        >
+          <XCircle className="h-5 w-5" />
+        </button>
+      </div>
+
+      <form onSubmit={handleConfirmReject} className="mt-4">
+        <label className="block text-xs font-semibold text-slate-700">
+          Rejection Reason <span className="text-rose-600">*</span>
+        </label>
+        <textarea
+          rows={4}
+          value={rejectReason}
+          onChange={(e) => {
+            setRejectReason(e.target.value);
+            if (rejectReasonError) setRejectReasonError("");
+          }}
+          placeholder="e.g., Schedule conflicts with another batch, incomplete description..."
+          className="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-800 placeholder-slate-400 outline-none transition focus:border-rose-400 focus:ring-2 focus:ring-rose-100"
+          autoFocus
+        />
+        {rejectReasonError && (
+          <p className="mt-1.5 text-xs font-medium text-rose-600">
+            {rejectReasonError}
+          </p>
+        )}
+
+        <div className="mt-5 flex items-center justify-end gap-2.5">
+          <button
+            type="button"
+            onClick={closeRejectModal}
+            disabled={actionLoadingId === (rejectModalBatch.id ?? rejectModalBatch.batchId)}
+            className="rounded-xl hover:cursor-pointer border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 disabled:opacity-50"
+          >
+            Cancel
+          </button>
+          <button
+            type="submit"
+            disabled={actionLoadingId === (rejectModalBatch.id ?? rejectModalBatch.batchId)}
+            className="rounded-xl hover:cursor-pointer bg-rose-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-rose-700 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {actionLoadingId === (rejectModalBatch.id ?? rejectModalBatch.batchId)
+              ? "Rejecting..."
+              : "Confirm Reject"}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+)}
     </div>
   );
 };
