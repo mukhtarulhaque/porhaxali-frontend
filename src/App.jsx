@@ -27,6 +27,7 @@ import FacultyProfile from './components/pages/faculty/FacultyProfile';
 import AllTeachers from './components/pages/admin/AllTeachers';
 import FacultyBatches from './components/pages/faculty/FacultyBatches';
 import AllBatches from './components/pages/admin/AllBatches';
+import BatchDetailsPage from './components/pages/faculty/batchDetails/BatchDetailsPage';
 
 function App() {
   return (
@@ -67,6 +68,7 @@ function App() {
             <Route path='/facultyDashboard' element={<FacultyDashboard/>}></Route>
             <Route path='/facultyProfile' element={<FacultyProfile/>}></Route>
             <Route path='/facultyBatches' element={<FacultyBatches/>}></Route>
+            <Route path="/batch-details/:batchId" element={<BatchDetailsPage />} />
           </Route>
           <Route element={<RequireRole role="INSTRUCTOR_APPLICANT" />}>
             <Route path='/completeFacultyApplication' element={<CompleteApplication/>}></Route>

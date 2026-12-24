@@ -66,7 +66,7 @@ const AllBatches = () => {
 
       // 1. Call the first API to get the teachers array
       const firstRes = await Axios.get(GET_ALL_INSTRUCTORS_PUBLIC, { headers });
-      console.log("firstRes:", firstRes?.data);
+      //console.log("firstRes:", firstRes?.data);
 
       const teachers = Array.isArray(firstRes?.data?.data?.content)
         ? firstRes.data.data.content
@@ -92,7 +92,7 @@ const AllBatches = () => {
             subjectName: sub.subjectName || "",
           }));
       });
-      console.log("apiPayloads:", apiPayloads);
+      //console.log("apiPayloads:", apiPayloads);
 
       if (apiPayloads.length === 0) {
         setBatches([]);
@@ -108,7 +108,7 @@ const AllBatches = () => {
           })
         )
       );
-      console.log("responses:", responses);
+      //console.log("responses:", responses);
 
       // 4. Flatten all batches and deduplicate by id/batchId
       const allBatches = responses
@@ -128,7 +128,7 @@ const AllBatches = () => {
         ).values()
       );
 
-      console.log("uniqueBatches:", uniqueBatches);
+      //console.log("uniqueBatches:", uniqueBatches);
       setBatches(uniqueBatches);
     } catch (err) {
       console.error("API Error:", err.response?.data || err.message);
