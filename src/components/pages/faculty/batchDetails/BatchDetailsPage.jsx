@@ -1,5 +1,8 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
+import Axios from '../../../../api/Axios';
+import {GET_BATCH_BY_ID} from '../../../../api/Urls';
+import UseAuth from "../../../Hooks/UseAuth";
 import {
   ArrowLeft,
   Users,
@@ -12,9 +15,10 @@ import {
   User,
   CheckCircle,
   XCircle,
+  Loader
 } from "lucide-react";
-import Sidebar from "../../student/Sidebar";
-import { facultyTabs } from "../../commom/CommonArrays";
+// import Sidebar from "../../student/Sidebar";
+// import { facultyTabs } from "../../commom/CommonArrays";
 import BatchStudentsTab from "./BatchStudentsTab";
 import BatchAssignmentsTab from "./BatchAssignmentsTab";
 import BatchNotesTab from "./BatchNotesTab";
@@ -167,39 +171,72 @@ const TABS = [
 ];
 
 const BatchDetailsPage = () => {
-  const { batchId } = useParams();
-  const location = useLocation();
+  const { batchId } = useParams(); 
+  //const location = useLocation();
   const navigate = useNavigate();
+
+  const [batch, setBatch] = useState(null); console.log(batch);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+  const { auth } = UseAuth();
 
   const [activeTab, setActiveTab] = useState("students");
   const [students, setStudents] = useState(MOCK_STUDENTS);
   const [notes, setNotes] = useState(MOCK_NOTES);
 
-  const batch = location.state?.batch || {
-    id: batchId || 1,
-    batchName: `Batch #${batchId || 1}`,
-    instructorName: "Mokhtarul Haque",
-    subjectName: "Mathematics",
-    className: "Class 10",
-    boardName: "CBSE",
-    batchSize: 20,
-    startTime: "17:00:00",
-    endTime: "19:00:00",
-    days: ["MONDAY", "WEDNESDAY", "FRIDAY"],
-    approvalStatus: "APPROVED",
-    description: "Focused concept-building batch with weekly tests and doubt-clearing sessions.",
-  };
+  useEffect(() => {
+    if (!batchId) return;
+  
+    const controller = new AbortController();
+  
+    const fetchBatchById = async () => {
+      setLoading(true);
+      setError(null);
+  
+      try {
+        const response = await Axios.get(`${GET_BATCH_BY_ID}/${batchId}`, {
+          headers: {
+            'Authorization': `Bearer ${auth.jwtToken}`,
+            'Accept': 'application/json'
+          },
+          signal: controller.signal,
+        });
+  
+        setBatch(response.data?.data || response.data);
+      } catch (err) {
+        if (
+          err.name === "CanceledError" ||
+          err.name === "AbortError" ||
+          err.code === "ERR_CANCELED"
+        ) {
+          return; // Request was canceled, ignore
+        }
+        setError(err.response?.data?.message || "Failed to load batch details.");
+      } finally {
+        // Only turn off loading if the request wasn't aborted
+        if (!controller.signal.aborted) {
+          setLoading(false);
+        }
+      }
+    };
+  
+    fetchBatchById();
+  
+    return () => controller.abort();
+  }, [batchId]);
+  
+  if (error) return <p className="text-red-500 p-4">{error}</p>;
 
-  const daysList = Array.isArray(batch.days)
-    ? batch.days
-    : typeof batch.days === "string"
-    ? batch.days.split(/[\s,]+/).filter(Boolean)
+  const daysList = Array.isArray(batch?.daysOfWeek)
+    ? batch.daysOfWeek
+    : typeof batch?.daysOfWeek === "string"
+    ? batch.daysOfWeek.split(/[\s,]+/).filter(Boolean)
     : [];
 
   const timingText =
-    batch.startTime && batch.endTime
+    batch?.startTime && batch?.endTime
       ? `${formatTo12Hour(batch.startTime)} – ${formatTo12Hour(batch.endTime)}`
-      : batch.timings || "N/A";
+      : batch?.timings || "N/A";
 
   const avgAttendance = students.length
     ? Math.round(
@@ -207,7 +244,7 @@ const BatchDetailsPage = () => {
       )
     : 0;
 
-  const status = (batch.approvalStatus || "PENDING_APPROVAL").toUpperCase();
+  const status = (batch?.approvalStatus || "PENDING_APPROVAL").toUpperCase();
 
   const handleUpdateAttendance = (studentId, newStatus) => {
     setStudents((prev) =>
@@ -219,10 +256,13 @@ const BatchDetailsPage = () => {
     setNotes((prev) => [newNote, ...prev]);
   };
 
-  return (
+  return (<>
+    {loading || !batch ? (
+        <div className="flex h-64 items-center justify-center rounded-2xl border border-slate-200/80 bg-white">
+          <Loader className="h-8 w-8 animate-spin text-indigo-600" />
+        </div>
+      ) : (
     <div className="flex min-h-[calc(100vh-4rem)] bg-slate-50 font-montserrat text-slate-800">
-      {/* <Sidebar pageId="allBatches" tabs={facultyTabs} /> */}
-
       <main className="min-w-0 flex-1 px-4 py-6 sm:px-6 lg:px-8">
         <div className="mx-auto max-w-7xl space-y-6">
           {/* Back button */}
@@ -286,7 +326,7 @@ const BatchDetailsPage = () => {
                 </span>
                 <span className="inline-flex items-center gap-1.5 rounded-xl bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700">
                   <GraduationCap className="h-3.5 w-3.5 text-slate-400" />
-                  {batch.className || "N/A"} • {batch.boardName || batch.board || "N/A"}
+                  {batch.classLevel || "N/A"} • {batch.boardName || batch.board || "N/A"}
                 </span>
                 <span className="inline-flex items-center gap-1.5 rounded-xl bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700">
                   <Clock className="h-3.5 w-3.5 text-slate-400" />
@@ -316,9 +356,9 @@ const BatchDetailsPage = () => {
             <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
               <p className="text-xs font-medium text-slate-500">Enrolled Students</p>
               <p className="mt-1 text-2xl font-bold text-slate-900">
-                {students.length}
+                {batch.currentStrength}
                 <span className="ml-1 text-xs font-medium text-slate-400">
-                  / {batch.batchSize ?? "—"}
+                  / {batch.capacity ?? "—"}
                 </span>
               </p>
             </div>
@@ -389,6 +429,7 @@ const BatchDetailsPage = () => {
         </div>
       </main>
     </div>
+      )}</>
   );
 };
 

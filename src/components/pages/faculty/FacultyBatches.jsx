@@ -76,6 +76,7 @@ const FacultyBatches = () => {
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [isEditOpen, setIsEditOpen] = useState(false);
   const [formError, setFormError] = useState("");
+  const [alertMsg, setAlertMsg] = useState(false);
 
   // Network states
   const [isLoading, setIsLoading] = useState(true);
@@ -754,8 +755,7 @@ const openCreateModal = () => {
       return (
         <article
           key={batch.id}
-          onClick={() => navigate(`/batch-details/${batch.id}`, { state: { batch } })}
-          //className="group flex min-w-0 flex-col justify-between rounded-2xl border border-slate-200/90 bg-white p-4 shadow-xs transition-all hover:border-pink-400 hover:shadow-md"
+          onClick={batch.status !== "DRAFT" ? () => navigate(`/batch-details/${batch.id}`, { state: { batch } }):() => setAlertMsg(true)}
           className="flex h-full cursor-pointer flex-col justify-between overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm transition-all duration-300 ease-in-out hover:border-indigo-400 hover:shadow-md hover:ring-2 hover:ring-indigo-100"
         >
           <div className="min-w-0">
@@ -955,6 +955,13 @@ const openCreateModal = () => {
             title="Update Batch Details"
           >
             {renderBatchForm(handleUpdate, "Save Changes")}
+          </DynamicModal>
+          <DynamicModal
+            isOpen={alertMsg}
+            onClose={() => setAlertMsg(false)}
+            title="Warning"
+          >
+            {<div className="text-center">Your batch is on review.</div>}
           </DynamicModal>
         </div>
       </main>
