@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import {
   BookOpen,
   Calendar,
@@ -24,16 +25,24 @@ import {
   POST_BATCH,
 } from "../../../api/Urls";
 import { facultyTabs } from "../commom/CommonArrays";
-
-const DAYS_OF_WEEK = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
-const DAY_MAP = {
-    Mon: "MONDAY",
-    Tue: "TUESDAY",
-    Wed: "WEDNESDAY",
-    Thu: "THURSDAY",
-    Fri: "FRIDAY",
-    Sat: "SATURDAY",
-    Sun: "SUNDAY",
+  const DAYS_OF_WEEK = [
+    "MONDAY",
+    "TUESDAY",
+    "WEDNESDAY",
+    "THURSDAY",
+    "FRIDAY",
+    "SATURDAY",
+    "SUNDAY",
+  ];
+  
+  const DAY_MAP = {
+    MONDAY: "Mon",
+    TUESDAY: "Tue",
+    WEDNESDAY: "Wed",
+    THURSDAY: "Thu",
+    FRIDAY: "Fri",
+    SATURDAY: "Sat",
+    SUNDAY: "Sun",
   };
 
 const emptyForm = {
@@ -53,6 +62,7 @@ const errorText = (error, fallback) =>
   error?.response?.data?.message || fallback;
 
 const FacultyBatches = () => {
+  const navigate = useNavigate();
   const [batches, setBatches] = useState([]);
   const [subjects, setSubjects] = useState([]); console.log(batches);
 
@@ -189,14 +199,16 @@ const FacultyBatches = () => {
     setForm((prev) => ({ ...prev, [field]: e.target.value }));
   };
 
-  const toggleDay = (day) => {
+  const handleToggleDay = (fullDay) => {
     setForm((prev) => {
-      const exists = prev.daysOfWeek.includes(day);
+      const current = Array.isArray(prev.daysOfWeek) ? prev.daysOfWeek : [];
+      const exists = current.includes(fullDay);
+  
       return {
         ...prev,
         daysOfWeek: exists
-          ? prev.daysOfWeek.filter((d) => d !== day)
-          : [...prev.daysOfWeek, day],
+          ? current.filter((d) => d !== fullDay)
+          : [...current, fullDay],
       };
     });
   };
@@ -230,18 +242,27 @@ const openCreateModal = () => {
     setIsCreateOpen(true);
   };
 
-  const openEditModal = (batch) => {
+  const openEditModal = (batch) => { 
     setEditingId(batch.id);
+    const raw = batch.daysOfWeek ?? batch.days ?? [];
+    const allDays = ["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY", "SUNDAY"];
+
+    const normalizedDays = Array.isArray(raw)
+    ? raw.map((d) => String(typeof d === "object" ? d.day ?? d.dayOfWeek ?? d.name ?? "" : d).trim().toUpperCase())
+    : allDays.filter((day) => String(raw).toUpperCase().includes(day.slice(0, 3)));
+
     setForm({
+      classId: String(batch.classId || ""),
       subjectId: String(batch.subjectId || ""),
       batchName: batch.batchName || "",
-      batchDescription: batch.batchDescription || "",
-      scheduleDays: Array.isArray(batch.scheduleDays) ? batch.scheduleDays : [],
+      description: batch.description || "",
+      //daysOfWeek: Array.isArray(batch.daysOfWeek) ? batch.daysOfWeek : [],
+      daysOfWeek: normalizedDays,
       startTime: batch.startTime || "",
       endTime: batch.endTime || "",
-      maxStudents: String(batch.maxStudents ?? 30),
-      mode: batch.mode || "Online",
-      status: batch.status || "Active",
+      capacity: String(batch.capacity ?? ''),
+      // mode: batch.mode || "Online",
+      // status: batch.status || "Active",
     });
     setFormError("");
     setIsEditOpen(true);
@@ -261,22 +282,21 @@ const openCreateModal = () => {
         const formatDaysForSpring = (days = []) =>
             days.map((day) => DAY_MAP[day] || day.toUpperCase());
 
-const payload = {
-    classId: Number(form.classId),
-    subjectId: Number(form.subjectId),
-    instructorId: Number(instructorId),
-    createdByUserId: Number(instructorId),
-    batchName: form.batchName.trim(),
-    description: form.description?.trim() || "",
-    //daysOfWeek: form.daysOfWeek.join(","), // If backend expects a string, use: form.daysOfWeek.join(",")
-    daysOfWeek: formatDaysForSpring(form.daysOfWeek),
-    startTime: formatTimeWithSeconds(form.startTime),
-    endTime: formatTimeWithSeconds(form.endTime),
-    capacity: Number(form.capacity),
-//   mode: form.mode,
-//   status: form.status,
-    };
-      console.log(payload)
+        const payload = {
+          classId: Number(form.classId),
+          subjectId: Number(form.subjectId),
+          instructorId: Number(instructorId),
+          createdByUserId: Number(instructorId),
+          batchName: form.batchName.trim(),
+          description: form.description?.trim() || "",
+          daysOfWeek: formatDaysForSpring(form.daysOfWeek),
+          startTime: formatTimeWithSeconds(form.startTime),
+          endTime: formatTimeWithSeconds(form.endTime),
+          capacity: Number(form.capacity),
+          //   mode: form.mode,
+          //   status: form.status,
+        };
+      // console.log(payload)
       const res = await Axios.post(POST_BATCH, payload,
         {
             headers: {
@@ -427,21 +447,21 @@ const payload = {
           Schedule Days *
         </label>
         <div className="mt-1.5 flex flex-wrap gap-1.5">
-          {DAYS_OF_WEEK.map((day) => {
-            const active = form.daysOfWeek.includes(day);
+        {DAYS_OF_WEEK.map((fullDay) => {
+          const isSelected = (form.daysOfWeek || []).includes(fullDay);
             return (
               <button
-                key={day}
+                key={fullDay}
                 type="button"
-                onClick={() => toggleDay(day)}
-                className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-all ${
-                  active
-                    ? "bg-indigo-600 text-white shadow-xs"
-                    : "border border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100"
+                onClick={() => handleToggleDay(fullDay)}
+                className={`rounded-lg border px-3 py-1.5 text-xs font-semibold transition hover:cursor-pointer ${
+                isSelected
+                  ? "border-indigo-600 bg-indigo-600 text-white"
+                  : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
                 }`}
               >
-                {day}
-              </button>
+                {DAY_MAP[fullDay]}
+            </button>
             );
           })}
         </div>
@@ -533,6 +553,17 @@ const payload = {
     </form>
   );
 
+  const formatTo12Hour = (timeStr) => {
+    if (!timeStr) return "";
+    const [hourStr, minuteStr = "00"] = timeStr.split(":");
+    let hours = parseInt(hourStr, 10);
+    if (Number.isNaN(hours)) return timeStr;
+  
+    const period = hours >= 12 ? "PM" : "AM";
+    hours = hours % 12 || 12; // converts 0 -> 12 and 13 -> 1
+    return `${hours}:${minuteStr} ${period}`;
+  };
+
   return (
     <div className="flex min-h-screen bg-slate-50 text-slate-800 font-montserrat">
       <Sidebar pageId="facultyBatches" tabs={facultyTabs} />
@@ -559,7 +590,7 @@ const payload = {
               <button
                 type="button"
                 onClick={openCreateModal}
-                className="inline-flex items-center justify-center gap-1.5 self-start sm:self-auto rounded-xl bg-indigo-600 px-4 py-2.5 text-xs font-semibold text-white shadow-sm transition-all hover:bg-indigo-700 active:scale-95"
+                className="inline-flex hover:cursor-pointer items-center justify-center gap-1.5 self-start sm:self-auto rounded-xl bg-indigo-600 px-4 py-2.5 text-xs font-semibold text-white shadow-sm transition-all hover:bg-indigo-700 active:scale-95"
               >
                 <Plus className="h-4 w-4" strokeWidth={2.25} />
                 Create Batch
@@ -700,7 +731,7 @@ const payload = {
               <button
                 type="button"
                 onClick={openCreateModal}
-                className="mt-5 inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700"
+                className="mt-5 inline-flex hover:cursor-pointer items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700"
               >
                 <Plus className="h-4 w-4" />
                 Create Batch
@@ -714,11 +745,18 @@ const payload = {
       const enrolled = Number(batch.enrolledCount || 0);
       const max = Math.max(1, Number(batch.maxStudents || batch.capacity || 30));
       const fillPct = Math.min(100, Math.round((enrolled / max) * 100));
+      // Format timings cleanly
+      const timingText =
+      batch.startTime && batch.endTime
+      ? `${formatTo12Hour(batch.startTime)} – ${formatTo12Hour(batch.endTime)}`
+      : batch.timings || "N/A";
 
       return (
         <article
           key={batch.id}
-          className="group flex min-w-0 flex-col justify-between rounded-2xl border border-slate-200/90 bg-white p-4 shadow-xs transition-all hover:border-indigo-200 hover:shadow-md"
+          onClick={() => navigate(`/batch-details/${batch.id}`, { state: { batch } })}
+          //className="group flex min-w-0 flex-col justify-between rounded-2xl border border-slate-200/90 bg-white p-4 shadow-xs transition-all hover:border-pink-400 hover:shadow-md"
+          className="flex h-full cursor-pointer flex-col justify-between overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm transition-all duration-300 ease-in-out hover:border-indigo-400 hover:shadow-md hover:ring-2 hover:ring-indigo-100"
         >
           <div className="min-w-0">
             {/* Top Subject Pill + Status Badge */}
@@ -779,7 +817,7 @@ const payload = {
                 <span className="inline-flex min-w-0 items-center gap-1.5 text-slate-700">
                   <Clock className="h-3.5 w-3.5 shrink-0 text-indigo-500" />
                   <span className="truncate font-medium tabular-nums">
-                    {batch.startTime} – {batch.endTime}
+                    {timingText}
                   </span>
                 </span>
                 <span className="shrink-0 rounded-md bg-indigo-50/80 px-2 py-0.5 text-[11px] font-semibold text-indigo-700">
@@ -809,27 +847,33 @@ const payload = {
               </div>
             </div>
           </div>
-
-          {/* Card Footer: Equal-Width Edit & Delete Buttons */}
-          <div className="mt-4 grid grid-cols-2 gap-2 border-t border-slate-100 pt-3">
-            <button
-              type="button"
-              onClick={() => openEditModal(batch)}
-              className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 transition-colors hover:border-indigo-200 hover:bg-indigo-50 hover:text-indigo-700 hover:cursor-pointer"
-            >
+          {(batch.status || "").toUpperCase() === "DRAFT" && (
+            <div className="mt-4 grid grid-cols-2 gap-2 border-t border-slate-100 pt-3">
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  openEditModal(batch);
+                }}
+                className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 transition-colors hover:border-indigo-200 hover:bg-indigo-50 hover:text-indigo-700 hover:cursor-pointer"
+              >
               <Pencil className="h-3.5 w-3.5 shrink-0" />
               Edit
-            </button>
-            <button
-              type="button"
-              disabled={deletingId === batch.id}
-              onClick={() => handleDelete(batch)}
-              className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-red-600 transition-colors hover:border-red-200 hover:bg-red-50 disabled:opacity-50 hover:cursor-pointer"
-            >
+              </button>
+              <button
+                type="button"
+                disabled={deletingId === batch.id}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  handleDelete(batch)
+                }}
+                className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-red-600 transition-colors hover:border-red-200 hover:bg-red-50 disabled:opacity-50 hover:cursor-pointer"
+              >
               <Trash2 className="h-3.5 w-3.5 shrink-0" />
-              {deletingId === batch.id ? "Deleting..." : "Delete"}
-            </button>
-          </div>
+                {deletingId === batch.id ? "Deleting..." : "Delete"}
+              </button>
+            </div>
+          )}
         </article>
       );
     })}

@@ -27,7 +27,7 @@ const DashboardBatch = () => {
             };
     
             // 1. Call the first API to get the teachers array
-            const firstRes = await Axios.get(GET_ALL_INSTRUCTORS_PUBLIC); console.log(firstRes.data.data.content)
+            const firstRes = await Axios.get(GET_ALL_INSTRUCTORS_PUBLIC); //console.log(firstRes.data.data.content)
     
             // Handle whether response is a plain array or wrapped in { data: [...] }
             const teachers = Array.isArray(firstRes.data.data.content)
@@ -72,7 +72,7 @@ const DashboardBatch = () => {
                 })
               )
             );
-           console.log(responses)
+           //console.log(responses)
     
   
             const uniqueBatches = responses
@@ -87,7 +87,7 @@ const DashboardBatch = () => {
                     return list; // only take the first batch from each response
                     })
                     .filter(Boolean);
-            console.log(uniqueBatches);
+            //console.log(uniqueBatches);
             const penAppCount = uniqueBatches.filter(
                 (b) => b.approvalStatus?.toUpperCase() === "PENDING" // replace with exact value from console
               ).length;
