@@ -12,9 +12,11 @@ import Carousel from "../pages/unauthHome/Carousel";
 import LoginButton from "../pages/commom/LoginButton";
 import RegisterButton from '../pages/commom/RegisterButton';
 import Footer from "../pages/footer";
-import CoursesCarousel from "../pages/unauthHome/CoursesCarousel";
+//import CoursesCarousel from "../pages/unauthHome/CoursesCarousel";
 import TeacherApply from "./landingComponents/TeacherApply";
 import BestTeachers from "./landingComponents/BestTeachers";
+import CuratedBestSellers from "../pages/unauthHome/curatedBestSellers/CuratedBestSellers";
+import { dummyBatches } from "../pages/unauthHome/curatedBestSellers/dummyBatches";
 
 const Landing = () => {
 
@@ -85,7 +87,9 @@ const Landing = () => {
           </section>
     
           {/* 🎓 SECTION 1: BESTSELLING COURSES */}
-          <CoursesCarousel/>
+          {/* <CoursesCarousel/> */}
+          <CuratedBestSellers batches={dummyBatches}
+  onEnrollBatch={(batch) => console.log("Selected batch:", batch)}/>
     
           {/* 📐 SECTION 2: THE MATHEMATICS OLYMPIAD WING */}
           <section id="olympiad" className="max-w-7xl mx-auto py-20 px-6 scroll-mt-24">
