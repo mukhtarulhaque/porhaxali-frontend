@@ -16,7 +16,7 @@ import Footer from "../pages/footer";
 import TeacherApply from "./landingComponents/TeacherApply";
 import BestTeachers from "./landingComponents/BestTeachers";
 import CuratedBestSellers from "../pages/unauthHome/curatedBestSellers/CuratedBestSellers";
-import { dummyBatches } from "../pages/unauthHome/curatedBestSellers/dummyBatches";
+//import { dummyBatches } from "../pages/unauthHome/curatedBestSellers/dummyBatches";
 
 const Landing = () => {
 
@@ -88,8 +88,7 @@ const Landing = () => {
     
           {/* 🎓 SECTION 1: BESTSELLING COURSES */}
           {/* <CoursesCarousel/> */}
-          <CuratedBestSellers batches={dummyBatches}
-  onEnrollBatch={(batch) => console.log("Selected batch:", batch)}/>
+          <CuratedBestSellers onEnrollBatch={(batch) => navigate("/login", { state: { batch } })}/>
     
           {/* 📐 SECTION 2: THE MATHEMATICS OLYMPIAD WING */}
           <section id="olympiad" className="max-w-7xl mx-auto py-20 px-6 scroll-mt-24">

@@ -1,17 +1,63 @@
-import React, { useMemo, useState } from "react";
+import React, { useMemo, useState, useEffect } from "react";
 import SubjectCard from "./SubjectCard";
 import BatchSelectionModal from "./BatchSelectionModal";
+import Axios from '../../../../api/Axios';
+import { GET_ALL_BATCHES_PUBLIC } from "../../../../api/Urls";
 
-const CLASSES = ["8", "9", "10"];
+const CLASSES = ["6", "7", "8", "9", "10"];
 const INITIAL_VISIBLE = 3; // Show 1 neat row on desktop by default
 
-const CuratedBestSellers = ({ batches = [], onEnrollBatch }) => {
-  const [selectedClass, setSelectedClass] = useState("8");
-  const [activeSubject, setActiveSubject] = useState(null);
-  const [showAll, setShowAll] = useState(false);
-
+const CuratedBestSellers = ({ onEnrollBatch }) => {
+    const [batches, setBatches] = useState([]);
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState(null);
   
+    const [selectedClass, setSelectedClass] = useState("6");
+    const [activeSubject, setActiveSubject] = useState(null);
+    const [showAll, setShowAll] = useState(false);
 
+    useEffect(() => {
+        const controller = new AbortController();
+    
+        const fetchPublicBatches = async () => {
+          setLoading(true);
+          setError(null);
+    
+          try {
+            const response = await Axios.get(GET_ALL_BATCHES_PUBLIC, {
+              headers: {
+                Accept: "application/json",
+              },
+              signal: controller.signal,
+            });
+            
+            // Handle common API shapes: direct array or { data: [...] }
+            const payload = response.data?.data ?? response.data;
+            setBatches(Array.isArray(payload) ? payload : []);
+            
+          } catch (err) {
+            if (
+              err.name === "CanceledError" ||
+              err.name === "AbortError" ||
+              err.code === "ERR_CANCELED"
+            ) {
+              return;
+            }
+            setError(
+              err.response?.data?.message ||
+                "Unable to load batches right now. Please try again later."
+            );
+          } finally {
+            if (!controller.signal.aborted) {
+              setLoading(false);
+            }
+          }
+        };
+    
+        fetchPublicBatches();
+    
+        return () => controller.abort();
+      }, []);
   // Filter batches by selected class and group them by subject
   const subjectGroups = useMemo(() => {
     const map = {};
@@ -23,7 +69,7 @@ const CuratedBestSellers = ({ batches = [], onEnrollBatch }) => {
         if (!map[key]) {
           map[key] = {
             subjectName: key,
-            courseCode: batch.courseCode,
+            courseCode: batch.subjectId,
             board: batch.board,
             className: selectedClass,
             batches: [],
@@ -39,18 +85,13 @@ const CuratedBestSellers = ({ batches = [], onEnrollBatch }) => {
   const extraSubjects = subjectGroups.slice(INITIAL_VISIBLE);
   const remainingCount = extraSubjects.length;
 
-  const visibleSubjects = showAll
-    ? subjectGroups
-    : subjectGroups.slice(0, INITIAL_VISIBLE);
-  //const remainingCount = subjectGroups.length - INITIAL_VISIBLE;
-
   const handleClassChange = (cls) => {
     setSelectedClass(cls);
     setShowAll(false); // Reset to 3 cards when switching classes
   };
 
-  return (
-    <section className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
+return (
+    <section id="courses" className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
       {/* Header + Class Filter Tabs */}
       <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
@@ -68,7 +109,7 @@ const CuratedBestSellers = ({ batches = [], onEnrollBatch }) => {
             <button
               key={cls}
               onClick={() => handleClassChange(cls)}
-              className={`rounded-lg px-4 py-2 text-sm font-semibold transition-all ${
+              className={`rounded-lg hover:cursor-pointer px-4 py-2 text-sm font-semibold transition-all ${
                 selectedClass === cls
                   ? "bg-indigo-600 text-white shadow-sm"
                   : "text-gray-600 hover:text-gray-900"
@@ -80,8 +121,19 @@ const CuratedBestSellers = ({ batches = [], onEnrollBatch }) => {
         </div>
       </div>
 
-      {/* Responsive Subject Grid */}
-      {subjectGroups.length === 0 ? (
+      {/* Content States: Loading -> Error -> Empty -> Grid */}
+      {loading ? (
+        <div className="flex min-h-60 items-center justify-center rounded-2xl border border-gray-100 bg-white">
+          <div className="h-8 w-8 animate-spin rounded-full border-4 border-indigo-600 border-t-transparent" />
+          <span className="ml-3 font-medium text-gray-600">
+            Loading batches...
+          </span>
+        </div>
+      ) : error ? (
+        <div className="rounded-2xl border border-red-200 bg-red-50 px-6 py-10 text-center text-sm font-medium text-red-600">
+          {error}
+        </div>
+      ) : subjectGroups.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-gray-300 py-12 text-center text-gray-500">
           No batches available for Class {selectedClass} yet.
         </div>
@@ -121,7 +173,7 @@ const CuratedBestSellers = ({ batches = [], onEnrollBatch }) => {
             </div>
           )}
 
-          {/* Show More / Show Less Toggle */}
+          {/* Show More / View Less Toggle */}
           {remainingCount > 0 && (
             <div className="mt-8 text-center">
               <button

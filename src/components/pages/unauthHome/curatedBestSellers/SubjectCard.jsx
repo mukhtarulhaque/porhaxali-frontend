@@ -1,7 +1,7 @@
 import React from "react";
 import { Users, Calendar, ArrowRight } from "lucide-react";
 
-const SubjectCard = ({ subjectGroup, onSelectSubject }) => {
+const SubjectCard = ({ subjectGroup, onSelectSubject }) => { 
   const { subjectName, courseCode, board, batches } = subjectGroup;
   const batchCount = batches.length;
 
@@ -46,7 +46,7 @@ const SubjectCard = ({ subjectGroup, onSelectSubject }) => {
 
         <button
           onClick={() => onSelectSubject(subjectGroup)}
-          className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-indigo-700"
+          className="inline-flex hover:cursor-pointer items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-indigo-700"
         >
           View Batches
           <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />

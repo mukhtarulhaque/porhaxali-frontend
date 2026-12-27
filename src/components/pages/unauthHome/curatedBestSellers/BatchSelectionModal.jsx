@@ -1,31 +1,55 @@
 import React, { useState, useMemo, useEffect } from "react";
-import { X, Clock, CalendarDays, User } from "lucide-react";
+import { X, Clock, CalendarDays, User, FileText } from "lucide-react";
 
 const FILTERS = ["All", "Morning", "Evening", "Weekend"];
 
+const formatTo12Hour = (timeStr) => {
+    if (!timeStr) return "";
+  
+    const str = String(timeStr).trim();
+    // If already in 12-hour format (contains AM/PM), return as-is
+    if (/am|pm/i.test(str)) return str;
+  
+    const [hoursStr, minutesStr = "00"] = str.split(":");
+    let hours = parseInt(hoursStr, 10);
+    if (Number.isNaN(hours)) return str;
+  
+    const minutes = minutesStr.slice(0, 2).padStart(2, "0");
+    const period = hours >= 12 ? "PM" : "AM";
+    hours = hours % 12 || 12; // converts 0 -> 12 and 13 -> 1
+  
+    return `${hours}:${minutes} ${period}`;
+  };
+
 const matchesFilter = (batch, filter) => {
-  if (filter === "All") return true;
-
-  const days = Array.isArray(batch.daysOfWeek)
-    ? batch.daysOfWeek.map((d) => d.toLowerCase())
-    : String(batch.daysOfWeek || "").toLowerCase();
-
-  const isWeekend =
-    Array.isArray(days)
+    if (filter === "All") return true;
+  
+    const days = Array.isArray(batch.daysOfWeek)
+      ? batch.daysOfWeek.map((d) => d.toLowerCase())
+      : String(batch.daysOfWeek || "").toLowerCase();
+  
+    const isWeekend = Array.isArray(days)
       ? days.every((d) => d.startsWith("sat") || d.startsWith("sun"))
       : days.includes("sat") || days.includes("sun");
-
-  if (filter === "Weekend") return isWeekend;
-
-  const timing = String(batch.timings || "").toUpperCase();
-  // Take the start time (before "–" or "-") to classify AM vs PM
-  const startPart = timing.split(/[–-]/)[0] || "";
-
-  if (filter === "Morning") return startPart.includes("AM");
-  if (filter === "Evening") return startPart.includes("PM");
-
-  return true;
-};
+  
+    if (filter === "Weekend") return isWeekend;
+  
+    // Build start-to-end string from API fields or fallback to batch.timings
+    const timing = String(
+      batch.startTime && batch.endTime
+        ? `${formatTo12Hour(batch.startTime)} – ${formatTo12Hour(batch.endTime)}`
+        : batch.timings || ""
+    ).toUpperCase();
+  
+    const [startPart = "", endPart = ""] = timing
+      .split(/[–-]/)
+      .map((part) => part.trim());
+  
+    if (filter === "Morning") return startPart.includes("AM");
+    if (filter === "Evening") return startPart.includes("PM") || endPart.includes("PM");
+  
+    return true;
+  };
 
 const BatchSelectionModal = ({ subjectGroup, onClose, onEnroll }) => {
   const [activeFilter, setActiveFilter] = useState("All");
@@ -65,7 +89,7 @@ const BatchSelectionModal = ({ subjectGroup, onClose, onEnroll }) => {
           </div>
           <button
             onClick={onClose}
-            className="rounded-lg p-1.5 text-gray-400 transition hover:bg-gray-100 hover:text-gray-600"
+            className="rounded-lg p-1.5 hover:cursor-pointer text-gray-400 transition hover:bg-gray-100 hover:text-gray-600"
             aria-label="Close modal"
           >
             <X className="h-5 w-5" />
@@ -83,7 +107,7 @@ const BatchSelectionModal = ({ subjectGroup, onClose, onEnroll }) => {
               <button
                 key={filter}
                 onClick={() => setActiveFilter(filter)}
-                className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-all ${
+                className={`inline-flex hover:cursor-pointer items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-all ${
                   activeFilter === filter
                     ? "bg-indigo-600 text-white shadow-sm"
                     : "border border-gray-200 bg-white text-gray-600 hover:border-indigo-300 hover:text-indigo-600"
@@ -125,7 +149,10 @@ const BatchSelectionModal = ({ subjectGroup, onClose, onEnroll }) => {
                   <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-gray-600">
                     <span className="inline-flex items-center gap-1">
                       <Clock className="h-3.5 w-3.5 text-indigo-500" />
-                      {batch.timings || "Schedule TBA"}
+                      {/* {batch.timings || "Schedule TBA"} */}
+                      {batch.startTime && batch.endTime
+                        ? `${formatTo12Hour(batch.startTime)} – ${formatTo12Hour(batch.endTime)}`
+                        : batch.timings || "Schedule TBA"}
                     </span>
                     <span className="inline-flex items-center gap-1">
                       <CalendarDays className="h-3.5 w-3.5 text-indigo-500" />
@@ -139,12 +166,18 @@ const BatchSelectionModal = ({ subjectGroup, onClose, onEnroll }) => {
                         {batch.instructorName}
                       </span>
                     )}
+                    {batch.description && (
+                        <span className="inline-flex items-center gap-1">
+                            <FileText className="h-3.5 w-3.5 text-indigo-500" />
+                            {batch.description}
+                        </span>
+                    )}
                   </div>
                 </div>
 
                 <button
                   onClick={() => onEnroll(batch)}
-                  className="shrink-0 rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-indigo-700"
+                  className="shrink-0 hover:cursor-pointer rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-indigo-700"
                 >
                   Enroll Now
                 </button>
