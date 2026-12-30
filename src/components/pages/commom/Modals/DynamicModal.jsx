@@ -70,7 +70,7 @@ const DynamicModal = ({ isOpen, onClose, title, children }) => {
             type="button"
             onClick={onClose}
             aria-label="Close dialog"
-            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-slate-400 transition-colors hover:bg-slate-200/70 hover:text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500/40"
+            className="inline-flex hover:cursor-pointer h-8 w-8 shrink-0 items-center justify-center rounded-full text-slate-400 transition-colors hover:bg-slate-200/70 hover:text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500/40"
           >
             <X className="h-5 w-5" />
           </button>
