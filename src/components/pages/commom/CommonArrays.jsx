@@ -9,7 +9,7 @@ import {
   } from 'lucide-react';
 const studentTabs = [
     { id: 'Dashboard', label: 'Dashboard', icon: LayoutDashboard, path:'/dashboard' },
-    { id: 'BrowseCourses', label: 'Browse Courses', icon: BookOpen, path:'/courses'},
+    { id: 'BrowseCourses', label: 'Explore Batches', icon: BookOpen, path:'/courses'},
     { id: 'LiveSessions', label: 'Live Sessions', icon: Calendar, path:'/liveSessions'},
     { id: 'Notes', label: 'Notes', icon: MessageSquare, path:'/notes' },
     { id: 'ProfileSettings', label: 'Student Profile', icon: User, path:'/profileSetting'}
